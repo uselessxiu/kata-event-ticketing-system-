@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { app } from '../app';
+import app from '../app';
 
 describe('Auth API', () => {
   it('should register a new user', async () => {
@@ -9,7 +9,7 @@ describe('Auth API', () => {
         name: 'Test User',
         email: 'test@example.com',
         password: 'Password123!',
-        role: 'customer'
+        role: 'customer',
       });
 
     expect(res.status).toBe(201);
@@ -22,10 +22,43 @@ describe('Auth API', () => {
       .post('/api/auth/login')
       .send({
         email: 'test@example.com',
-        password: 'Password123!'
+        password: 'Password123!',
       });
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('token');
+  });
+
+  it('should reject registration with a duplicate email', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'Password123!',
+        role: 'customer',
+      });
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'Duplicate User',
+        email: 'test@example.com',
+        password: 'Password123!',
+        role: 'customer',
+      });
+
+    expect(res.status).toBe(409);
+  });
+
+  it('should fail login with incorrect credentials', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'test@example.com',
+        password: 'WrongPassword',
+      });
+
+    expect(res.status).toBe(401);
   });
 });
