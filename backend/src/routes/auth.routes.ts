@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import * as authController from '../controllers/auth.controller';
 
 const authRouter = Router();
 
-// TODO: register auth endpoints here, delegating to ../controllers/auth.controller
+authRouter.post('/register', authController.register);
+authRouter.post('/login', authController.login);
 
 export default authRouter;

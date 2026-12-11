@@ -10,7 +10,19 @@ const parsePort = (value: string | undefined): number => {
   return port;
 };
 
+const nodeEnv = process.env.NODE_ENV ?? 'development';
+
+const resolveJwtSecret = (): string => {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (nodeEnv === 'production') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  return 'dev-only-insecure-secret';
+};
+
 export const env = {
-  nodeEnv: process.env.NODE_ENV ?? 'development',
+  nodeEnv,
   port: parsePort(process.env.PORT),
+  jwtSecret: resolveJwtSecret(),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
 } as const;
