@@ -44,3 +44,11 @@ export const countBookedTickets = (eventId: string): number =>
   [...bookings.values()]
     .filter((b) => b.eventId === eventId)
     .reduce((sum, b) => sum + b.quantity, 0);
+
+export const markBookingPaid = (id: string): Booking | undefined => {
+  const booking = bookings.get(id);
+  if (!booking) return undefined;
+  const paid: Booking = { ...booking, status: 'paid' };
+  bookings.set(id, paid);
+  return paid;
+};

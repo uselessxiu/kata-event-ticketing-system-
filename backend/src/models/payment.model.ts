@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 export type PaymentMethod = 'card' | 'wallet';
 export type PaymentStatus = 'succeeded';
 
@@ -14,27 +16,26 @@ export interface Payment {
 
 export type NewPayment = Omit<Payment, 'id' | 'createdAt'>;
 
-// TDD scaffold: the in-memory store exists, the behaviour does not.
-// Keep access behind these functions so a Postgres repository can replace this file later.
-// Note: the payment *token* from the provider is deliberately not part of this model.
+// In-memory store until the PostgreSQL data layer is added. Only successful payments are stored,
+// so "a payment exists for this booking" means "this booking has been paid".
+// The provider token is deliberately not part of this model: it is used once and never kept.
 const payments = new Map<string, Payment>();
 
 export const resetPayments = (): void => {
   payments.clear();
 };
 
-export const createPayment = (_input: NewPayment): Payment => {
-  throw new Error('Not implemented: createPayment');
+export const createPayment = (input: NewPayment): Payment => {
+  const payment: Payment = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
+  payments.set(payment.id, payment);
+  return payment;
 };
 
-export const findPaymentById = (_id: string): Payment | undefined => {
-  throw new Error('Not implemented: findPaymentById');
-};
+export const findPaymentById = (id: string): Payment | undefined => payments.get(id);
 
-export const findPaymentByBookingId = (_bookingId: string): Payment | undefined => {
-  throw new Error('Not implemented: findPaymentByBookingId');
-};
+export const findPaymentByBookingId = (bookingId: string): Payment | undefined =>
+  [...payments.values()].find((p) => p.bookingId === bookingId);
 
-export const listPaymentsByUser = (_userId: string): Payment[] => {
-  throw new Error('Not implemented: listPaymentsByUser');
-};
+/** A user's payments, most recent first (insertion order, since timestamps can collide). */
+export const listPaymentsByUser = (userId: string): Payment[] =>
+  [...payments.values()].filter((p) => p.userId === userId).reverse();
