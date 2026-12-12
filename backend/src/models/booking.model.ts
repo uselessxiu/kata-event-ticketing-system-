@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export type BookingStatus = 'confirmed' | 'paid';
+export type BookingStatus = 'confirmed' | 'paid' | 'cancelled';
 
 export interface Booking {
   id: string;
@@ -10,9 +10,10 @@ export interface Booking {
   totalPrice: number; // event price * quantity, fixed at booking time
   status: BookingStatus;
   createdAt: string;
+  cancelledAt?: string;
 }
 
-export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status'>;
+export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status' | 'cancelledAt'>;
 
 // In-memory store until the PostgreSQL data layer is added. A Map keeps insertion order,
 // which is what "newest first" relies on (timestamps can collide within the same millisecond).
@@ -51,4 +52,9 @@ export const markBookingPaid = (id: string): Booking | undefined => {
   const paid: Booking = { ...booking, status: 'paid' };
   bookings.set(id, paid);
   return paid;
+};
+
+// TDD scaffold: not implemented yet.
+export const markBookingCancelled = (_id: string): Booking | undefined => {
+  throw new Error('Not implemented: markBookingCancelled');
 };

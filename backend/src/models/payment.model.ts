@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 export type PaymentMethod = 'card' | 'wallet';
-export type PaymentStatus = 'succeeded';
+export type PaymentStatus = 'succeeded' | 'refunded';
 
 export interface Payment {
   id: string;
@@ -12,9 +12,10 @@ export interface Payment {
   method: PaymentMethod;
   status: PaymentStatus;
   createdAt: string;
+  refundedAt?: string;
 }
 
-export type NewPayment = Omit<Payment, 'id' | 'createdAt'>;
+export type NewPayment = Omit<Payment, 'id' | 'createdAt' | 'refundedAt'>;
 
 // In-memory store until the PostgreSQL data layer is added. Only successful payments are stored,
 // so "a payment exists for this booking" means "this booking has been paid".
@@ -39,3 +40,8 @@ export const findPaymentByBookingId = (bookingId: string): Payment | undefined =
 /** A user's payments, most recent first (insertion order, since timestamps can collide). */
 export const listPaymentsByUser = (userId: string): Payment[] =>
   [...payments.values()].filter((p) => p.userId === userId).reverse();
+
+// TDD scaffold: not implemented yet.
+export const markPaymentRefunded = (_id: string): Payment | undefined => {
+  throw new Error('Not implemented: markPaymentRefunded');
+};
