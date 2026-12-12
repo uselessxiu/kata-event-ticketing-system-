@@ -16,8 +16,8 @@ describe('app', () => {
     expect(res.body).toMatchObject({ status: 'error', message: 'Route not found: GET /nope' });
   });
 
-  it('returns 404 from the empty events router', async () => {
-    const res = await request(app).get('/api/events');
+  it('returns 404 from the empty bookings router', async () => {
+    const res = await request(app).get('/api/bookings');
     expect(res.status).toBe(404);
   });
 

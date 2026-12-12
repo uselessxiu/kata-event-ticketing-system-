@@ -3,6 +3,7 @@ import { AppError } from '../errors/AppError';
 import { UserRole } from '../models/user.model';
 import * as authService from '../services/auth.service';
 
+// 'admin' is deliberately not self-assignable at registration.
 const ALLOWED_ROLES: readonly UserRole[] = ['customer', 'organizer'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;

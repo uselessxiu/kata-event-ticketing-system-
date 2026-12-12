@@ -1,7 +1,14 @@
 import { Router } from 'express';
+import * as eventsController from '../controllers/events.controller';
+import { authenticate, requireRole } from '../middleware';
 
 const eventsRouter = Router();
 
-// TODO: register events endpoints here, delegating to ../controllers/events.controller
+// Public
+eventsRouter.get('/', eventsController.listEvents);
+eventsRouter.get('/:id', eventsController.getEventById);
+
+// Admin only
+eventsRouter.post('/', authenticate, requireRole('admin'), eventsController.createEvent);
 
 export default eventsRouter;
