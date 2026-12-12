@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 export type BookingStatus = 'confirmed';
 
 export interface Booking {
@@ -5,34 +7,40 @@ export interface Booking {
   eventId: string;
   userId: string;
   quantity: number; // positive integer
-  totalPrice: number; // event price * quantity at time of booking
+  totalPrice: number; // event price * quantity, fixed at booking time
   status: BookingStatus;
   createdAt: string;
 }
 
-export type NewBooking = Omit<Booking, 'id' | 'createdAt'>;
+export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status'>;
 
-// TDD scaffold: the in-memory store exists, the behaviour does not.
-// Keep access behind these functions so a Postgres repository can replace this file later.
+// In-memory store until the PostgreSQL data layer is added. A Map keeps insertion order,
+// which is what "newest first" relies on (timestamps can collide within the same millisecond).
 const bookings = new Map<string, Booking>();
 
 export const resetBookings = (): void => {
   bookings.clear();
 };
 
-export const createBooking = (_input: NewBooking): Booking => {
-  throw new Error('Not implemented: createBooking');
+export const createBooking = (input: NewBooking): Booking => {
+  const booking: Booking = {
+    ...input,
+    id: randomUUID(),
+    status: 'confirmed',
+    createdAt: new Date().toISOString(),
+  };
+  bookings.set(booking.id, booking);
+  return booking;
 };
 
-export const findBookingById = (_id: string): Booking | undefined => {
-  throw new Error('Not implemented: findBookingById');
-};
+export const findBookingById = (id: string): Booking | undefined => bookings.get(id);
 
-export const listBookingsByUser = (_userId: string): Booking[] => {
-  throw new Error('Not implemented: listBookingsByUser');
-};
+/** A user's bookings, most recent first. */
+export const listBookingsByUser = (userId: string): Booking[] =>
+  [...bookings.values()].filter((b) => b.userId === userId).reverse();
 
-/** Total tickets already booked for an event (used to enforce capacity). */
-export const countBookedTickets = (_eventId: string): number => {
-  throw new Error('Not implemented: countBookedTickets');
-};
+/** Total tickets booked for an event (used to enforce capacity). */
+export const countBookedTickets = (eventId: string): number =>
+  [...bookings.values()]
+    .filter((b) => b.eventId === eventId)
+    .reduce((sum, b) => sum + b.quantity, 0);

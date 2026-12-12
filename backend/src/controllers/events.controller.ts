@@ -1,8 +1,8 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import * as eventModel from '../models/event.model';
+import { isUuid } from '../utils/validation';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Requires a calendar date up front so Date.parse can't accept loose strings like "1".
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}/;
 
@@ -93,7 +93,7 @@ export const listEvents = (req: Request, res: Response, next: NextFunction): voi
 export const getEventById = (req: Request, res: Response, next: NextFunction): void => {
   try {
     const id = String(req.params.id);
-    if (!UUID_PATTERN.test(id)) throw new AppError('Invalid event id', 400);
+    if (!isUuid(id)) throw new AppError('Invalid event id', 400);
 
     const event = eventModel.findEventById(id);
     if (!event) throw new AppError('Event not found', 404);
