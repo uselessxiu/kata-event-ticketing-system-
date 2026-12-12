@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export type BookingStatus = 'confirmed';
+export type BookingStatus = 'confirmed' | 'paid';
 
 export interface Booking {
   id: string;
