@@ -48,6 +48,11 @@ export function AccountPage() {
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
       <p className="mt-1 text-zinc-600">{user?.email}</p>
+      {user?.accountId && (
+        <p className="mt-1 text-zinc-600">
+          Your ID: <strong className="font-semibold text-zinc-900 tabular-nums">{user.accountId}</strong>
+        </p>
+      )}
 
       <div className="mt-6 grid max-w-md gap-6">
         <form className="card grid gap-4" onSubmit={saveName}>

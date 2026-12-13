@@ -11,6 +11,8 @@ export interface User {
   email: string
   role: UserRole
   emailVerified?: boolean
+  /** The number a user or organizer is known by. Admins have none. */
+  accountId?: number
 }
 
 export interface AuthResponse {

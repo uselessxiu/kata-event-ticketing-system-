@@ -50,7 +50,10 @@ export function AppShell({ brand, home, nav, guestActions, notice }: Props) {
           <div className="ml-auto flex items-center gap-2 sm:order-3">
             {user ? (
               <>
-                <span className="hidden text-sm text-zinc-600 md:inline">{user.name}</span>
+                <span className="hidden text-sm text-zinc-600 md:inline">
+                  {user.name}
+                  {user.role === 'customer' && user.accountId && <span className="tabular-nums"> · ID {user.accountId}</span>}
+                </span>
                 <button type="button" className="btn-secondary" onClick={logout}>
                   Log out
                 </button>
