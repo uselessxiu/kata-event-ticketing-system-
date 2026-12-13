@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors/AppError';
 import { createUser, findUserByEmail, findUserById, updateUser, User, UserRole } from '../models/user.model';
 import { signToken } from '../utils/token';
+import { sendVerification } from './account.service';
 
 export interface RegisterInput {
   name: string;
@@ -16,6 +17,7 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
+  emailVerified: boolean;
 }
 
 export interface AuthResult {
@@ -23,9 +25,15 @@ export interface AuthResult {
   token: string;
 }
 
-const BCRYPT_ROUNDS = 10;
+export const BCRYPT_ROUNDS = 10;
 
-const toPublicUser = ({ id, name, email, role }: User): PublicUser => ({ id, name, email, role });
+export const toPublicUser = ({ id, name, email, role, emailVerified }: User): PublicUser => ({
+  id,
+  name,
+  email,
+  role,
+  emailVerified: !!emailVerified,
+});
 
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
   const email = input.email.trim().toLowerCase();
@@ -44,6 +52,7 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
     role: input.role,
     createdAt: new Date(),
   });
+  sendVerification(user);
 
   return { user: toPublicUser(user), token: signToken(user) };
 };
@@ -83,6 +92,7 @@ export const seedAdmin = async (email: string | undefined, password: string | un
     passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
     role: 'admin',
     createdAt: new Date(),
+    emailVerified: true, // the address comes from our own configuration
   });
 };
 

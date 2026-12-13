@@ -39,6 +39,13 @@ const resolveHoldMinutes = (): number => {
   return minutes;
 };
 
+/** Where the website is, for the links in emails. */
+const resolveAppUrl = (): string => {
+  const url = process.env.APP_URL || (nodeEnv === 'production' ? '' : 'http://localhost:5173');
+  if (!/^https?:\/\//.test(url)) throw new Error('APP_URL must be the address of the website, e.g. https://tickets.example.com');
+  return url.replace(/\/+$/, '');
+};
+
 /** Number of reverse proxies in front of the app, so the visitor's own address is seen. */
 const resolveTrustProxy = (): number => {
   const hops = Number(process.env.TRUST_PROXY || 0);
@@ -56,4 +63,5 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
   bookingHoldMinutes: resolveHoldMinutes(),
   trustProxy: resolveTrustProxy(),
+  appUrl: resolveAppUrl(),
 } as const;

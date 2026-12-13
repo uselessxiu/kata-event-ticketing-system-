@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import { UserRole } from '../models/user.model';
+import * as accountService from '../services/account.service';
 import * as authService from '../services/auth.service';
 import { endSession } from '../services/session.service';
 
@@ -76,9 +77,40 @@ export const updateProfile = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+const requireText = (value: unknown, message: string): string => {
+  if (!isNonEmptyString(value)) throw new AppError(message, 400);
+  return value;
+};
+
 // Errors thrown below reach the error handler: Express 5 also catches rejected promises.
 
 export const logout = (req: Request, res: Response): void => {
   endSession(req.headers.authorization!.split(' ')[1]);
   res.status(204).end();
+};
+
+export const forgotPassword = (req: Request, res: Response): void => {
+  const email = req.body?.email;
+  if (!isNonEmptyString(email) || !EMAIL_PATTERN.test(email.trim())) throw new AppError('A valid email is required', 400);
+  accountService.requestPasswordReset(email);
+  res.status(200).json({ message: 'If that address has an account, a reset link is on its way.' });
+};
+
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  const token = requireText(req.body?.token, 'token is required');
+  const password = req.body?.password;
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 400);
+  }
+  await accountService.resetPassword(token, password);
+  res.status(200).json({ message: 'Password changed. Log in with your new password.' });
+};
+
+export const verifyEmail = (req: Request, res: Response): void => {
+  res.status(200).json(accountService.verifyEmail(requireText(req.body?.token, 'token is required')));
+};
+
+export const resendVerification = (req: Request, res: Response): void => {
+  accountService.resendVerification(req.user!.id);
+  res.status(200).json({ message: 'A new confirmation link is on its way.' });
 };
