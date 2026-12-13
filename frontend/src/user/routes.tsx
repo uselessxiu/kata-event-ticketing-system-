@@ -1,7 +1,10 @@
 import { Route } from 'react-router-dom'
 import { GuestRoute, ProtectedRoute } from '../shared/auth/ProtectedRoute'
+import { ForgotPasswordPage } from '../shared/pages/ForgotPasswordPage'
 import { LoginPage } from '../shared/pages/LoginPage'
 import { NotFoundPage } from '../shared/pages/NotFoundPage'
+import { ResetPasswordPage } from '../shared/pages/ResetPasswordPage'
+import { VerifyEmailPage } from '../shared/pages/VerifyEmailPage'
 import { UserLayout } from './components/UserLayout'
 import { AccountPage } from './pages/AccountPage'
 import { BookingDetailPage } from './pages/BookingDetailPage'
@@ -18,6 +21,11 @@ export const userRoutes = (
     {/* Public */}
     <Route index element={<EventsPage />} />
     <Route path="events/:id" element={<EventDetailPage />} />
+
+    {/* Opened from links in emails, logged in or not */}
+    <Route path="forgot-password" element={<ForgotPasswordPage />} />
+    <Route path="reset-password" element={<ResetPasswordPage />} />
+    <Route path="verify-email" element={<VerifyEmailPage />} />
 
     {/* Only for logged-out visitors. Admins use the same login page. */}
     <Route element={<GuestRoute />}>

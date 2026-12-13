@@ -47,6 +47,9 @@ export function LoginPage() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
+      <Link to="/forgot-password" className="link justify-self-start text-sm">
+        Forgot password?
+      </Link>
       <button className="btn-primary" disabled={submitting}>
         {submitting ? 'Logging in…' : 'Log in'}
       </button>

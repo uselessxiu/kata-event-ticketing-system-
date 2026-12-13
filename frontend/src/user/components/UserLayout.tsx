@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../shared/auth/useAuth'
 import { AppShell, type NavItem } from '../../shared/components/AppShell'
+import { VerifyEmailNotice } from './VerifyEmailNotice'
 
 export function UserLayout() {
   const { isAuthenticated, isAdmin } = useAuth()
@@ -14,6 +15,7 @@ export function UserLayout() {
       brand="Event Tickets"
       home="/"
       nav={nav}
+      notice={<VerifyEmailNotice />}
       guestActions={
         <>
           <Link to="/login" className="btn-secondary">

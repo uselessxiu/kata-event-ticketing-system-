@@ -14,6 +14,8 @@ interface Props {
   nav: NavItem[]
   /** Shown when nobody is logged in. */
   guestActions?: ReactNode
+  /** Shown above every page. */
+  notice?: ReactNode
 }
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -22,7 +24,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 /** Header, navigation and main area shared by the user and admin layouts. */
-export function AppShell({ brand, home, nav, guestActions }: Props) {
+export function AppShell({ brand, home, nav, guestActions, notice }: Props) {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
@@ -67,6 +69,7 @@ export function AppShell({ brand, home, nav, guestActions }: Props) {
         </div>
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8 focus:outline-none">
+        {notice}
         <Outlet />
       </main>
     </>
