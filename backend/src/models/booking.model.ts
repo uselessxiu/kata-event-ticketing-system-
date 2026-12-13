@@ -47,6 +47,14 @@ export const findBookingById = (id: string): Booking | undefined => {
 export const listBookingsByUser = (userId: string): Booking[] =>
   db.select().from(bookings).where(eq(bookings.userId, userId)).orderBy(NEWEST_FIRST).all().map(toBooking);
 
+/** Tickets a user is holding without having paid. */
+export const countUnpaidTickets = (userId: string): number =>
+  db
+    .select({ total: sql<number>`coalesce(sum(${bookings.quantity}), 0)` })
+    .from(bookings)
+    .where(and(eq(bookings.userId, userId), eq(bookings.status, 'confirmed')))
+    .get()!.total;
+
 /** Tickets currently held for an event. Cancelled bookings no longer count, which frees their seats. */
 export const countBookedTickets = (eventId: string): number =>
   db

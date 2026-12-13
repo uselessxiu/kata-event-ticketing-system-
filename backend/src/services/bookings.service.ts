@@ -49,11 +49,20 @@ export const createBooking = ({ userId, eventId, quantity }: CreateBookingInput)
     throw new AppError(`Only ${remaining} ticket${remaining === 1 ? '' : 's'} remaining`, 409);
   }
 
+  // Otherwise one person could hold every seat without ever paying, again and again.
+  const totalPrice = roundMoney(event.price * quantity);
+  if (totalPrice > 0 && bookingModel.countUnpaidTickets(userId) + quantity > env.maxUnpaidTickets) {
+    throw new AppError(
+      `You can hold at most ${env.maxUnpaidTickets} unpaid tickets. Pay for or cancel a booking first.`,
+      409,
+    );
+  }
+
   const booking = bookingModel.createBooking({
     userId,
     eventId,
     quantity,
-    totalPrice: roundMoney(event.price * quantity),
+    totalPrice,
   });
   // Nothing to pay, so it is confirmed straight away.
   return booking.totalPrice === 0 ? bookingModel.markBookingPaid(booking.id)! : booking;

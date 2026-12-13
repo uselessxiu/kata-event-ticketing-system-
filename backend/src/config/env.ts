@@ -39,6 +39,12 @@ const resolveHoldMinutes = (): number => {
   return minutes;
 };
 
+const resolveMaxUnpaidTickets = (): number => {
+  const max = Number(process.env.MAX_UNPAID_TICKETS || 10);
+  if (!Number.isInteger(max) || max <= 0) throw new Error('MAX_UNPAID_TICKETS must be a positive whole number');
+  return max;
+};
+
 /** Where the website is, for the links in emails. */
 const resolveAppUrl = (): string => {
   const url = process.env.APP_URL || (nodeEnv === 'production' ? '' : 'http://localhost:5173');
@@ -63,5 +69,6 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
   bookingHoldMinutes: resolveHoldMinutes(),
   trustProxy: resolveTrustProxy(),
+  maxUnpaidTickets: resolveMaxUnpaidTickets(),
   appUrl: resolveAppUrl(),
 } as const;
