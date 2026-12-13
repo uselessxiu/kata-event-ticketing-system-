@@ -9,6 +9,7 @@ import { RazorpayOrder } from '../models/razorpay-order.model';
 import { tryLock, unlock } from './booking-lock';
 import { getUserBooking } from './bookings.service';
 import { assertPayable } from './payments.service';
+import * as notifications from './notifications.service';
 import * as razorpay from './razorpay';
 
 const toPaise = (rupees: number): number => Math.round(rupees * 100);
@@ -70,7 +71,7 @@ const settle = async (order: RazorpayOrder, providerPaymentId: string): Promise<
     }
 
     // Recorded together: never a payment without a paid booking.
-    return transaction(() => {
+    const payment = transaction(() => {
       const payment = paymentModel.createPayment({
         bookingId: booking.id,
         userId: order.userId,
@@ -83,6 +84,8 @@ const settle = async (order: RazorpayOrder, providerPaymentId: string): Promise<
       markBookingPaid(booking.id);
       return payment;
     });
+    notifications.bookingConfirmed(findBookingById(booking.id)!);
+    return payment;
   } finally {
     unlock(order.bookingId);
   }

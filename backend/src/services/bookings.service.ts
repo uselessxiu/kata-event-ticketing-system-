@@ -7,6 +7,7 @@ import { findRefundByBookingId } from '../models/refund.model';
 import { findPaymentByBookingId } from '../models/payment.model';
 import { isCheckedIn } from '../models/ticket.model';
 import { tryLock, unlock } from './booking-lock';
+import * as notifications from './notifications.service';
 import { issueRefund } from './refunds.service';
 
 interface CreateBookingInput {
@@ -52,8 +53,11 @@ export const createBooking = ({ userId, eventId, quantity }: CreateBookingInput)
     quantity,
     totalPrice,
   });
+  if (booking.totalPrice > 0) return booking;
   // Nothing to pay, so it is confirmed straight away.
-  return booking.totalPrice === 0 ? bookingModel.markBookingPaid(booking.id)! : booking;
+  const confirmed = bookingModel.markBookingPaid(booking.id)!;
+  notifications.bookingConfirmed(confirmed);
+  return confirmed;
 };
 
 export const listUserBookings = (userId: string): Booking[] => bookingModel.listBookingsByUser(userId);
@@ -92,7 +96,9 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
     }
     // A refunded booking was already cancelled along with the refund.
     const current = bookingModel.findBookingById(id)!;
-    return current.status === 'cancelled' ? current : bookingModel.markBookingCancelled(id)!;
+    const cancelled = current.status === 'cancelled' ? current : bookingModel.markBookingCancelled(id)!;
+    notifications.bookingCancelled(cancelled);
+    return cancelled;
   } finally {
     unlock(id);
   }

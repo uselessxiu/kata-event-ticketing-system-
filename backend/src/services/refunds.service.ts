@@ -6,6 +6,7 @@ import * as refundModel from '../models/refund.model';
 import { Refund } from '../models/refund.model';
 import { tryLock, unlock } from './booking-lock';
 import * as gateway from './payment-gateway';
+import * as notifications from './notifications.service';
 
 /**
  * Refunds a payment in full: asks the gateway, then records the refund and marks the payment.
@@ -56,7 +57,9 @@ export const refundBooking = async (bookingId: string, reason?: string): Promise
     const payment = findPaymentByBookingId(bookingId);
     if (!payment || payment.status !== 'succeeded') throw new AppError('No payment available to refund', 409);
 
-    return await issueRefund(payment, reason);
+    const refund = await issueRefund(payment, reason);
+    notifications.bookingCancelled(findBookingById(bookingId)!);
+    return refund;
   } finally {
     unlock(bookingId);
   }

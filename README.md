@@ -14,6 +14,9 @@ Email is sent through SMTP (e.g. Gmail with an app password) when `SMTP_HOST`, `
 `SMTP_PASSWORD` are set. Without them, the sign-up confirmation code and password-reset link are printed
 in the backend's terminal.
 
+Users are also emailed when a booking is confirmed or cancelled, and when an event they booked is
+changed or called off.
+
 ## Deploy
 
 1. Set the environment from `backend/.env.example`, including `NODE_ENV=production`, a new

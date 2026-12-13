@@ -1,13 +1,14 @@
 import { transaction } from '../db';
 import { AppError } from '../errors/AppError';
 import { razorpayEnabled } from '../config/razorpay';
-import { Booking, markBookingPaid } from '../models/booking.model';
+import { Booking, findBookingById, markBookingPaid } from '../models/booking.model';
 import { findEventById, hasStarted } from '../models/event.model';
 import * as paymentModel from '../models/payment.model';
 import { Payment, PaymentMethod } from '../models/payment.model';
 import { getUserBooking } from './bookings.service';
 import { tryLock, unlock } from './booking-lock';
 import * as gateway from './payment-gateway';
+import * as notifications from './notifications.service';
 
 interface CreatePaymentInput {
   userId: string;
@@ -44,7 +45,7 @@ export const createPayment = async ({ userId, bookingId, method, token }: Create
     const result = await gateway.charge({ amount: booking.totalPrice, currency: 'INR', token });
     if (!result.ok) throw new AppError('Payment was declined', 402);
 
-    return transaction(() => {
+    const payment = transaction(() => {
       const payment = paymentModel.createPayment({
         bookingId,
         userId,
@@ -56,6 +57,8 @@ export const createPayment = async ({ userId, bookingId, method, token }: Create
       markBookingPaid(bookingId);
       return payment;
     });
+    notifications.bookingConfirmed(findBookingById(bookingId)!);
+    return payment;
   } finally {
     unlock(bookingId);
   }

@@ -4,6 +4,7 @@ import * as eventModel from '../models/event.model';
 import { findPaymentByBookingId } from '../models/payment.model';
 import type { TokenUser } from '../utils/token';
 import { tryLock, unlock } from './booking-lock';
+import * as notifications from './notifications.service';
 import { issueRefund } from './refunds.service';
 
 export interface CancellationSummary {
@@ -14,9 +15,9 @@ export interface CancellationSummary {
 }
 
 /** Cancels every active booking of a cancelled event, refunding the paid ones. */
-const cancelEventBookings = async (eventId: string): Promise<CancellationSummary> => {
+const cancelEventBookings = async (event: eventModel.Event): Promise<CancellationSummary> => {
   const summary: CancellationSummary = { cancelled: 0, refunded: 0, failed: 0 };
-  const active = bookingModel.listAllBookings().filter((b) => b.eventId === eventId && b.status !== 'cancelled');
+  const active = bookingModel.listAllBookings().filter((b) => b.eventId === event.id && b.status !== 'cancelled');
 
   for (const { id } of active) {
     if (!tryLock(id)) {
@@ -43,6 +44,7 @@ const cancelEventBookings = async (eventId: string): Promise<CancellationSummary
       unlock(id);
     }
   }
+  notifications.eventCancelled(event, active);
   return summary;
 };
 
@@ -79,7 +81,10 @@ export const updateEvent = async (id: string, changes: Partial<eventModel.NewEve
 
   // Applied before any refund so that no new bookings can arrive while refunds are running.
   const updated = eventModel.updateEvent(id, changes)!;
-  if (changes.status !== 'cancelled') return updated;
+  if (changes.status !== 'cancelled') {
+    notifications.eventChanged(event, updated);
+    return updated;
+  }
 
-  return { ...updated, cancellation: await cancelEventBookings(id) };
+  return { ...updated, cancellation: await cancelEventBookings(updated) };
 };
