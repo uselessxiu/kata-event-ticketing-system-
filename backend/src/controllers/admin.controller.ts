@@ -21,5 +21,5 @@ export const listBookings = (req: Request, res: Response): void => {
 export const checkIn = (req: Request, res: Response): void => {
   const { code, eventId } = req.body ?? {};
   if (typeof code !== 'string' || code.trim() === '') throw new AppError('A ticket ID is required', 400);
-  res.status(200).json(ticketsService.checkIn(code, typeof eventId === 'string' && eventId ? eventId : undefined));
+  res.status(200).json(ticketsService.checkIn(code, { eventId: typeof eventId === 'string' && eventId ? eventId : undefined }));
 };

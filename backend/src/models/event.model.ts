@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
+import { eq, sql } from 'drizzle-orm';
+import { db, transaction } from '../db';
 import { withoutNulls } from '../db/rows';
-import { events } from '../db/schema';
+import { counters, events } from '../db/schema';
 
 export type EventStatus = 'draft' | 'published' | 'cancelled';
 
@@ -18,9 +18,10 @@ export interface Event {
   status: EventStatus;
   createdBy: string; // user id of the admin
   createdAt: string;
+  eventNumber: number; // unique, and never reused
 }
 
-export type NewEvent = Omit<Event, 'id' | 'createdAt'>;
+export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'eventNumber'>;
 
 export interface EventFilters {
   category?: string;
@@ -43,11 +44,23 @@ export const findEventById = (id: string): Event | undefined => {
   return row && toEvent(row);
 };
 
+const FIRST_EVENT_NUMBER = 1001;
+
+const takeEventNumber = (): number =>
+  db
+    .insert(counters)
+    .values({ name: 'event', value: FIRST_EVENT_NUMBER })
+    .onConflictDoUpdate({ target: counters.name, set: { value: sql`${counters.value} + 1` } })
+    .returning()
+    .get().value;
+
 export const createEvent = (input: NewEvent): Event => {
   const id = randomUUID();
-  db.insert(events)
-    .values({ ...input, id, createdAt: new Date().toISOString() })
-    .run();
+  transaction(() => {
+    db.insert(events)
+      .values({ ...input, id, createdAt: new Date().toISOString(), eventNumber: takeEventNumber() })
+      .run();
+  });
   return findEventById(id)!;
 };
 

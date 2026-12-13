@@ -2,7 +2,7 @@ import { listAllBookings } from '../models/booking.model';
 import { findEventById, listAllEvents } from '../models/event.model';
 import { listAllPayments } from '../models/payment.model';
 import { listRefunds } from '../models/refund.model';
-import { countCheckedIn } from '../models/ticket.model';
+import { isCheckedIn } from '../models/ticket.model';
 import { findUserById } from '../models/user.model';
 
 const sum = (values: number[]): number => Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100;
@@ -49,6 +49,6 @@ export const bookingsWithDetails = (eventId?: string) =>
         userEmail: user?.email ?? '',
         userAccountId: user?.accountId,
         eventTitle: findEventById(booking.eventId)?.title ?? 'Unknown event',
-        checkedIn: countCheckedIn(booking.id),
+        checkedIn: isCheckedIn(booking.id) ? booking.quantity : 0,
       };
     });

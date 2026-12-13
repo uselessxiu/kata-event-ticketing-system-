@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { BookingStatus } from '../models/booking.model';
 import type { EventStatus } from '../models/event.model';
 import type { PaymentMethod, PaymentStatus } from '../models/payment.model';
@@ -32,6 +32,13 @@ export const events = sqliteTable('events', {
   status: text('status').$type<EventStatus>().notNull(),
   createdBy: text('created_by').notNull(),
   createdAt: text('created_at').notNull(),
+  eventNumber: integer('event_number').unique(), // the "Event ID" people see
+});
+
+/** Last number handed out, by name. A number is never reused, even after its row is deleted. */
+export const counters = sqliteTable('counters', {
+  name: text('name').primaryKey(),
+  value: integer('value').notNull(),
 });
 
 export const bookings = sqliteTable(
@@ -109,13 +116,9 @@ export const emailTokens = sqliteTable(
   (table) => [index('email_tokens_user_idx').on(table.userId)],
 );
 
-export const tickets = sqliteTable(
-  'tickets',
-  {
-    code: text('code').primaryKey(),
-    bookingId: text('booking_id').notNull(),
-    seat: integer('seat').notNull(), // 1..quantity
-    checkedInAt: text('checked_in_at'),
-  },
-  (table) => [uniqueIndex('tickets_booking_seat_idx').on(table.bookingId, table.seat)],
-);
+/** One code per booking; it admits as many people as the booking has seats. */
+export const tickets = sqliteTable('tickets', {
+  code: text('code').primaryKey(),
+  bookingId: text('booking_id').notNull().unique(),
+  checkedInAt: text('checked_in_at'),
+});
