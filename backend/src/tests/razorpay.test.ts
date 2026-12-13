@@ -6,6 +6,7 @@ import { resetEvents, updateEvent } from '../models/event.model';
 import { resetPayments } from '../models/payment.model';
 import { resetRazorpayOrders } from '../models/razorpay-order.model';
 import { resetRefunds } from '../models/refund.model';
+import * as notifications from '../services/notifications.service';
 import { bearer, tokenFor } from './helpers/tokens';
 
 // No test talks to Razorpay: `fetch` is replaced by the small fake below.
@@ -194,6 +195,18 @@ describe('POST /api/payments/razorpay/order', () => {
 });
 
 describe('POST /api/payments/razorpay/verify', () => {
+  it('confirms the booking by email once, though the browser and the webhook both report it', async () => {
+    const confirmed = jest.spyOn(notifications, 'bookingConfirmed');
+    const booking = await createBooking();
+    const paid = await checkout(booking.id);
+
+    await verify(paid);
+    await webhook(paid.razorpay_order_id, paid.razorpay_payment_id);
+    await verify(paid);
+
+    expect(confirmed).toHaveBeenCalledTimes(1);
+  });
+
   it('records the payment and marks the booking paid', async () => {
     const booking = await createBooking();
 
