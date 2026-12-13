@@ -1,9 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
 import { createUser, findUserByEmail, findUserById, updateUser, User, UserRole } from '../models/user.model';
+import { signToken } from '../utils/token';
 
 export interface RegisterInput {
   name: string;
@@ -27,11 +26,6 @@ export interface AuthResult {
 const BCRYPT_ROUNDS = 10;
 
 const toPublicUser = ({ id, name, email, role }: User): PublicUser => ({ id, name, email, role });
-
-const signToken = (user: User): string =>
-  jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn as jwt.SignOptions['expiresIn'],
-  });
 
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
   const email = input.email.trim().toLowerCase();

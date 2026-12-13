@@ -12,12 +12,15 @@ const parsePort = (value: string | undefined): number => {
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
+const MIN_SECRET_LENGTH = 32;
+
 const resolveJwtSecret = (): string => {
-  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
-  if (nodeEnv === 'production') {
-    throw new Error('JWT_SECRET must be set in production');
+  const secret = process.env.JWT_SECRET;
+  // A short or placeholder secret can be guessed, and then anyone can sign themselves in as admin.
+  if (nodeEnv === 'production' && (!secret || secret === 'change-me' || secret.length < MIN_SECRET_LENGTH)) {
+    throw new Error(`JWT_SECRET must be a random value of at least ${MIN_SECRET_LENGTH} characters in production`);
   }
-  return 'dev-only-insecure-secret';
+  return secret || 'dev-only-insecure-secret';
 };
 
 export const env = {

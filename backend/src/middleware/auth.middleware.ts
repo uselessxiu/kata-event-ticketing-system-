@@ -1,13 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
 import { UserRole } from '../models/user.model';
+import { TokenUser, verifyToken } from '../utils/token';
 
-export interface AuthenticatedUser {
-  id: string;
-  role: UserRole;
-}
+export type AuthenticatedUser = TokenUser;
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -17,32 +13,19 @@ declare module 'express-serve-static-core' {
   }
 }
 
-const VALID_ROLES: readonly string[] = ['customer', 'organizer', 'admin'];
-
 /** Verifies the Bearer token and attaches the user to the request. 401 if missing/invalid/expired. */
 export const authenticate = (req: Request, _res: Response, next: NextFunction): void => {
-  const [scheme, token] = (req.headers.authorization ?? '').split(' ');
+  const [scheme, token, ...rest] = (req.headers.authorization ?? '').split(' ');
 
-  if (scheme !== 'Bearer' || !token) {
+  if (scheme !== 'Bearer' || !token || rest.length > 0) {
     return next(new AppError('Authentication required', 401));
   }
 
   try {
-    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
-
-    if (
-      typeof payload === 'string' ||
-      typeof payload.sub !== 'string' ||
-      typeof payload.role !== 'string' ||
-      !VALID_ROLES.includes(payload.role)
-    ) {
-      return next(new AppError('Invalid token', 401));
-    }
-
-    req.user = { id: payload.sub, role: payload.role as UserRole };
+    req.user = verifyToken(token);
     next();
-  } catch {
-    next(new AppError('Invalid or expired token', 401));
+  } catch (err) {
+    next(err);
   }
 };
 
