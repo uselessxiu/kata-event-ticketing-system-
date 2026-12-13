@@ -5,7 +5,7 @@ import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { TextField } from '../../shared/components/TextField'
 import { useApi } from '../../shared/hooks/useApi'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
-import { formatDate, formatPrice } from '../../shared/lib/format'
+import { formatDate, formatPrice, isPast } from '../../shared/lib/format'
 import { seatsLabel } from '../lib/seats'
 import type { EventFilters } from '../../shared/types/api'
 
@@ -65,18 +65,34 @@ export function EventsPage() {
         {!loading && !error && events?.length === 0 && <p className="text-zinc-600">No events match your filters.</p>}
 
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {events?.map((event) => (
-            <li key={event.id}>
-              <Link to={`/events/${event.id}`} className="card block h-full hover:border-indigo-700">
-                <h2 className="font-semibold">{event.title}</h2>
+          {events?.map((event) => {
+            const remaining = event.ticketsRemaining ?? event.capacity
+            const blocked = isPast(event.date) ? 'Already started' : remaining <= 0 ? 'Sold out' : null
+            return (
+              <li key={event.id} className="card flex flex-col">
+                <h2 className="font-semibold">
+                  <Link to={`/events/${event.id}`} className="hover:underline">
+                    {event.title}
+                  </Link>
+                </h2>
                 <p className="mt-2 text-sm text-zinc-600">{formatDate(event.date)}</p>
                 <p className="text-sm text-zinc-600">{event.location}</p>
                 <p className="mt-3 font-medium tabular-nums">{formatPrice(event.price)}</p>
-                <p className="mt-1 text-sm text-zinc-600">{seatsLabel(event.ticketsRemaining ?? event.capacity)}</p>
-                <p className="mt-2 text-xs text-zinc-600 tabular-nums">Event ID {event.eventNumber}</p>
-              </Link>
-            </li>
-          ))}
+                <p className="mt-1 text-sm text-zinc-600">{seatsLabel(remaining)}</p>
+                <p className="mt-2 mb-4 text-xs text-zinc-600 tabular-nums">Event ID {event.eventNumber}</p>
+                {/* The number of tickets is chosen on the event's page. */}
+                {blocked ? (
+                  <button type="button" className="btn-primary mt-auto" disabled>
+                    {blocked}
+                  </button>
+                ) : (
+                  <Link to={`/events/${event.id}`} className="btn-primary mt-auto" aria-label={`Book ${event.title}`}>
+                    Book
+                  </Link>
+                )}
+              </li>
+            )
+          })}
         </ul>
       </div>
     </>
