@@ -50,6 +50,13 @@
       "when": 1797171209973,
       "tag": "0006_sharp_mojo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797171829582,
+      "tag": "0007_require_category",
+      "breakpoints": true
     }
   ]
 }

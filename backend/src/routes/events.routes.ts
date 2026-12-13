@@ -5,10 +5,10 @@ import { authenticate, limits, requireRole, requireVerifiedEmail } from '../midd
 
 const eventsRouter = Router();
 
-// Public
-eventsRouter.get('/', eventsController.listEvents);
-eventsRouter.get('/search', eventsController.searchEvents); // before '/:id', which would take it for an id
-eventsRouter.get('/:id', eventsController.getEventById);
+// Anyone who is logged in.
+eventsRouter.get('/', authenticate, eventsController.listEvents);
+eventsRouter.get('/search', authenticate, eventsController.searchEvents); // before '/:id', which would take it for an id
+eventsRouter.get('/:id', authenticate, eventsController.getEventById);
 
 // Admins manage every event; organizers their own (checked in the service).
 const manager = [authenticate, requireRole('admin', 'organizer')];
@@ -26,6 +26,6 @@ eventsRouter.post(
   requireVerifiedEmail,
   bookingsController.bookEvent,
 );
-eventsRouter.post('/:id/add-seats', authenticate, requireRole('admin'), eventsController.addSeats);
+eventsRouter.post('/:id/add-seats', manager, eventsController.addSeats);
 
 export default eventsRouter;

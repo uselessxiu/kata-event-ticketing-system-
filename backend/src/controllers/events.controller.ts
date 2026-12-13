@@ -34,17 +34,24 @@ const optionalString = (value: unknown, field: string): string | undefined => {
 
 /** Validates the event fields present in `body`. With `partial` false, the required ones must all be there. */
 const parseEventFields = (body: Record<string, unknown>, partial: boolean): Partial<eventModel.NewEvent> => {
-  const { title, description, category, location, date, price, capacity } = body;
+  const { description, category, date, price, capacity } = body;
+  // "name" and "venue" are also accepted as "title" and "location".
+  const title = body.name ?? body.title;
+  const location = body.venue ?? body.location;
   const fields: Partial<eventModel.NewEvent> = {};
   const present = (value: unknown) => !partial || value !== undefined;
 
   if (present(title)) {
-    if (!isNonEmptyString(title)) throw new AppError('title is required', 400);
+    if (!isNonEmptyString(title)) throw new AppError('name is required', 400);
     fields.title = title.trim();
   }
   if (present(location)) {
-    if (!isNonEmptyString(location)) throw new AppError('location is required', 400);
+    if (!isNonEmptyString(location)) throw new AppError('venue is required', 400);
     fields.location = location.trim();
+  }
+  if (present(category)) {
+    if (!isNonEmptyString(category)) throw new AppError('category is required', 400);
+    fields.category = category.trim();
   }
   if (present(date)) {
     if (date === undefined) throw new AppError('date is required', 400);
@@ -75,7 +82,6 @@ const parseEventFields = (body: Record<string, unknown>, partial: boolean): Part
   }
   // Optional text: sending "" clears it.
   if (description !== undefined) fields.description = optionalString(description, 'description');
-  if (category !== undefined) fields.category = optionalString(category, 'category');
   return fields;
 };
 
@@ -84,8 +90,11 @@ const parseStatus = <T extends eventModel.EventStatus>(value: unknown, allowed: 
   return value as T;
 };
 
+/** An event as the API shows it, under both sets of field names. */
+const present = (event: eventModel.Event) => ({ ...event, name: event.title, venue: event.location });
+
 const withAvailability = (event: eventModel.Event) => ({
-  ...event,
+  ...present(event),
   ticketsRemaining: Math.max(0, event.capacity - countBookedTickets(event.id)),
 });
 
@@ -95,7 +104,7 @@ export const createEvent = (req: Request, res: Response, next: NextFunction): vo
     const fields = parseEventFields(body, false) as Omit<eventModel.NewEvent, 'status' | 'createdBy'>;
     const status = body.status === undefined ? 'published' : parseStatus(body.status, ['draft', 'published'] as const);
 
-    res.status(201).json(eventsService.createEvent({ ...fields, status, createdBy: req.user!.id }));
+    res.status(201).json(present(eventsService.createEvent({ ...fields, status, createdBy: req.user!.id })));
   } catch (err) {
     next(err);
   }
@@ -113,7 +122,7 @@ export const updateEvent = async (req: Request, res: Response, next: NextFunctio
     }
     if (Object.keys(changes).length === 0) throw new AppError('No changes were provided', 400);
 
-    res.status(200).json(await eventsService.updateEvent(id, changes, req.user!));
+    res.status(200).json(present(await eventsService.updateEvent(id, changes, req.user!)));
   } catch (err) {
     next(err);
   }

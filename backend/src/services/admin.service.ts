@@ -4,6 +4,7 @@ import { listAllPayments } from '../models/payment.model';
 import { listRefunds } from '../models/refund.model';
 import { isCheckedIn } from '../models/ticket.model';
 import { findUserById } from '../models/user.model';
+import { shownStatus } from './bookings.service';
 
 const sum = (values: number[]): number => Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100;
 
@@ -45,6 +46,7 @@ export const bookingsWithDetails = (eventId?: string) =>
       const user = findUserById(booking.userId);
       return {
         ...booking,
+        status: shownStatus(booking),
         userName: user?.name ?? 'Unknown',
         userEmail: user?.email ?? '',
         userAccountId: user?.accountId,

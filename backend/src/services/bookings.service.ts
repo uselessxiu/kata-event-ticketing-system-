@@ -106,6 +106,13 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
 
 export type PaymentState = 'unpaid' | 'paid' | 'free' | 'refunded' | 'refund_pending';
 
+/**
+ * The status people are shown: confirmed (free), paid or cancelled. A priced booking that is still
+ * awaiting payment is also "confirmed", with paymentStatus "unpaid".
+ */
+export const shownStatus = ({ status, totalPrice }: Booking): Booking['status'] =>
+  status === 'paid' && totalPrice === 0 ? 'confirmed' : status;
+
 /** A booking as its owner sees it: with the event, where the money is, and what can still be done. */
 export const describeBooking = (booking: Booking) => {
   const event = findEventById(booking.eventId);
@@ -119,6 +126,7 @@ export const describeBooking = (booking: Booking) => {
 
   return {
     ...booking,
+    status: shownStatus(booking),
     event: event && {
       id: event.id,
       title: event.title,

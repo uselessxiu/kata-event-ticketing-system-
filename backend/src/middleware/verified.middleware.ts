@@ -6,7 +6,7 @@ import { findUserById } from '../models/user.model';
 export const requireVerifiedEmail = (req: Request, _res: Response, next: NextFunction): void => {
   const user = findUserById(req.user!.id);
   if (user && !user.emailVerified) {
-    return next(new AppError('Please confirm your email address first. Check your inbox for the link.', 403));
+    return next(new AppError('Please confirm your email address first. Enter the code we emailed you.', 403));
   }
   next();
 };

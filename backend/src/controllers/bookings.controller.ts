@@ -22,7 +22,7 @@ export const createBooking = (req: Request, res: Response, next: NextFunction): 
     }
 
     const booking = bookingsService.createBooking({ userId: req.user!.id, eventId, quantity });
-    res.status(201).json(booking);
+    res.status(201).json({ ...booking, status: bookingsService.shownStatus(booking) });
   } catch (err) {
     next(err);
   }
@@ -36,7 +36,7 @@ export const bookEvent = (req: Request, res: Response): void => {
   if (!Number.isInteger(tickets) || tickets <= 0) throw new AppError('tickets must be a whole number of at least 1', 400);
 
   const booking = bookingsService.createBooking({ userId: req.user!.id, eventId, quantity: tickets });
-  res.status(201).json({ ...booking, tickets });
+  res.status(201).json({ ...booking, status: bookingsService.shownStatus(booking), tickets });
 };
 
 export const listMyBookings = (req: Request, res: Response, next: NextFunction): void => {
