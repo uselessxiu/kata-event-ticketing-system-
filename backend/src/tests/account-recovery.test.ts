@@ -22,41 +22,78 @@ const login = (password: string) => anonymous('/api/auth/login', { email, passwo
 const forgot = (address = email) => anonymous('/api/auth/forgot-password', { email: address });
 const reset = (resetToken: string, password = NEW_PASSWORD) =>
   anonymous('/api/auth/reset-password', { token: resetToken, password });
-const confirm = (verifyToken: string) => anonymous('/api/auth/verify-email', { token: verifyToken });
+const codeIn = (mail: Mail | undefined): string => /\b\d{6}\b/.exec(mail?.text ?? '')?.[0] ?? '';
+/** A code that is definitely not the one sent. */
+const wrongCode = () => (codeIn(sent[0]) === '000000' ? '111111' : '000000');
+const confirm = (code: unknown, as_ = token) => as(as_).post('/api/auth/verify-email', { code });
+const verified = async () => (await as(token).get('/api/auth/me')).body.emailVerified;
+const minutesLater = (minutes: number) => {
+  const later = Date.now() + minutes * 60 * 1000;
+  jest.spyOn(Date, 'now').mockReturnValue(later);
+};
 
-describe('email confirmation', () => {
-  it('sends a confirmation link on registration', async () => {
+describe('email confirmation by code', () => {
+  it('emails a 6-digit code on registration, and no link', async () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe(email);
-    expect(sent[0].text).toContain('http://app.test/verify-email?token=');
-    expect((await as(token).get('/api/auth/me')).body.emailVerified).toBe(false);
+    expect(codeIn(sent[0])).toMatch(/^\d{6}$/);
+    expect(sent[0].text).not.toContain('http');
+    expect(await verified()).toBe(false);
   });
 
   it('is required before booking', async () => {
-    const eventId = await createEvent();
-    const res = await as(token).post('/api/bookings', { eventId });
+    const res = await as(token).post('/api/bookings', { eventId: await createEvent() });
     expect(res.status).toBe(403);
     expect(res.body.message).toMatch(/confirm your email/i);
   });
 
-  it('confirms the address and then allows booking', async () => {
-    expect((await confirm(linkToken(sent[0]))).status).toBe(200);
+  it('confirms the address with the right code and then allows booking', async () => {
+    const res = await confirm(` ${codeIn(sent[0])} `);
 
-    expect((await as(token).get('/api/auth/me')).body.emailVerified).toBe(true);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email, emailVerified: true });
     expect((await as(token).post('/api/bookings', { eventId: await createEvent() })).status).toBe(201);
   });
 
-  it('accepts a link only once, and no made-up ones', async () => {
-    const link = linkToken(sent[0]);
-    await confirm(link);
-    expect((await confirm(link)).status).toBe(400);
-    expect((await confirm('made-up')).status).toBe(400);
+  it('needs the person to be logged in', async () => {
+    expect((await anonymous('/api/auth/verify-email', { code: codeIn(sent[0]) })).status).toBe(401);
   });
 
-  it('can send the link again', async () => {
+  it('does not accept one person\'s code for another account', async () => {
+    const other = (await anonymous('/api/auth/register', { name: 'Ola', email: `other-${email}`, password: PASSWORD })).body.token;
+    expect((await confirm(codeIn(sent[0]), other)).status).toBe(400);
+  });
+
+  it.each([undefined, '', '12345', 'abcdef', 123456])('rejects %p without counting it as a try', async (code) => {
+    for (let i = 0; i < 6; i += 1) expect((await confirm(code)).status).toBe(400);
+    expect((await confirm(codeIn(sent[0]))).status).toBe(200);
+  });
+
+  it('says how many tries are left', async () => {
+    const res = await confirm(wrongCode());
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/4 tries left/);
+  });
+
+  it('stops working after 5 wrong tries', async () => {
+    for (let i = 0; i < 5; i += 1) await confirm(wrongCode());
+
+    expect((await confirm(codeIn(sent[0]))).status).toBe(400);
+    expect(await verified()).toBe(false);
+  });
+
+  it('expires after 10 minutes', async () => {
+    minutesLater(11);
+    expect((await confirm(codeIn(sent[0]))).status).toBe(400);
+  });
+
+  it('can be sent again, which replaces the old code and restores the tries', async () => {
+    for (let i = 0; i < 4; i += 1) await confirm(wrongCode());
     expect((await as(token).post('/api/auth/resend-verification')).status).toBe(200);
     expect(sent).toHaveLength(2);
-    expect((await confirm(linkToken(sent[1]))).status).toBe(200);
+
+    if (codeIn(sent[0]) !== codeIn(sent[1])) expect((await confirm(codeIn(sent[0]))).status).toBe(400);
+    expect((await confirm(codeIn(sent[1]))).status).toBe(200);
     expect((await as(token).post('/api/auth/resend-verification')).status).toBe(409);
   });
 });
@@ -113,7 +150,7 @@ describe('forgotten password', () => {
     expect((await reset(linkToken(sent[1]))).status).toBe(200);
   });
 
-  it('cannot use a confirmation link to reset a password', async () => {
-    expect((await reset(linkToken(sent[0]))).status).toBe(400);
+  it('cannot use a confirmation code to reset a password', async () => {
+    expect((await reset(codeIn(sent[0]))).status).toBe(400);
   });
 });
