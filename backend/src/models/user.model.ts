@@ -1,5 +1,6 @@
 import { eq, SQL } from 'drizzle-orm';
 import { db } from '../db';
+import { withoutNulls } from '../db/rows';
 import { users } from '../db/schema';
 
 export type UserRole = 'customer' | 'organizer' | 'admin';
@@ -11,11 +12,13 @@ export interface User {
   passwordHash: string;
   role: UserRole;
   createdAt: Date;
+  emailVerified?: boolean;
+  tokenVersion?: number;
 }
 
 const findOne = (condition: SQL): User | undefined => {
   const row = db.select().from(users).where(condition).get();
-  return row && { ...row, createdAt: new Date(row.createdAt) };
+  return row && { ...withoutNulls<typeof row>(row), createdAt: new Date(row.createdAt) } as User;
 };
 
 const toRow = (user: User) => ({ ...user, email: user.email.toLowerCase(), createdAt: user.createdAt.toISOString() });

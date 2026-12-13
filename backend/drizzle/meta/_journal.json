@@ -15,6 +15,13 @@
       "when": 1797149882036,
       "tag": "0001_deep_risque",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797153297179,
+      "tag": "0002_mysterious_wraith",
+      "breakpoints": true
     }
   ]
 }

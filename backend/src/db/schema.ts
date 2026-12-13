@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { BookingStatus } from '../models/booking.model';
 import type { EventStatus } from '../models/event.model';
 import type { PaymentMethod, PaymentStatus } from '../models/payment.model';
@@ -15,6 +15,8 @@ export const users = sqliteTable('users', {
   passwordHash: text('password_hash').notNull(),
   role: text('role').$type<UserRole>().notNull(),
   createdAt: text('created_at').notNull(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }),
+  tokenVersion: integer('token_version'), // raised to end every session at once
 });
 
 export const events = sqliteTable('events', {
@@ -87,3 +89,32 @@ export const razorpayOrders = sqliteTable('razorpay_orders', {
   amount: integer('amount').notNull(),
   returned: text('returned', { mode: 'json' }).$type<string[]>().notNull(),
 });
+
+/** Login tokens that were logged out before they expired. Only their hash is kept. */
+export const revokedTokens = sqliteTable('revoked_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  expiresAt: text('expires_at').notNull(),
+});
+
+/** Single-use links sent by email. Only the hash is kept, so the database can't be used to follow one. */
+export const emailTokens = sqliteTable(
+  'email_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: text('user_id').notNull(),
+    purpose: text('purpose').$type<'verify' | 'reset'>().notNull(),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (table) => [index('email_tokens_user_idx').on(table.userId)],
+);
+
+export const tickets = sqliteTable(
+  'tickets',
+  {
+    code: text('code').primaryKey(),
+    bookingId: text('booking_id').notNull(),
+    seat: integer('seat').notNull(), // 1..quantity
+    checkedInAt: text('checked_in_at'),
+  },
+  (table) => [uniqueIndex('tickets_booking_seat_idx').on(table.bookingId, table.seat)],
+);
