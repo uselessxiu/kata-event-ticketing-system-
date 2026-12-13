@@ -27,10 +27,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  // Ends the session on the server too, then loads the login page afresh: nothing from this session
+  // stays in memory, and the next person to log in isn't sent back to this one's page.
   const logout = useCallback(() => {
-    clearSession()
-    setSession(null)
-    setSessionExpired(false)
+    void authApi
+      .logout()
+      .catch(() => {}) // already expired, or unreachable: still log out here
+      .finally(() => {
+        clearSession()
+        window.location.replace('/login')
+      })
   }, [])
 
   const expire = useCallback(() => {
@@ -56,7 +62,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logging in or out in another tab applies here too.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === SESSION_KEY || e.key === null) setSession(loadSession())
+      if (e.key !== SESSION_KEY && e.key !== null) return
+      const next = loadSession()
+      if (next) setSession(next)
+      else window.location.replace('/login')
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

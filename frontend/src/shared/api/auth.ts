@@ -12,6 +12,8 @@ export const updateProfile = (changes: { name?: string; currentPassword?: string
 
 export const getProfile = () => request<User>('/auth/me')
 
+export const logout = () => request<null>('/auth/logout', { method: 'POST' })
+
 export const forgotPassword = (email: string) =>
   request<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { email } })
 
