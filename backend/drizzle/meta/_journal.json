@@ -8,6 +8,13 @@
       "when": 1797139580097,
       "tag": "0000_good_the_anarchist",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797149882036,
+      "tag": "0001_deep_risque",
+      "breakpoints": true
     }
   ]
 }

@@ -52,8 +52,9 @@ const parseEventFields = (body: Record<string, unknown>, partial: boolean): Part
     fields.date = new Date(time).toISOString();
   }
   if (present(price)) {
-    if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) {
-      throw new AppError('price must be a non-negative number', 400);
+    // Payment providers cannot charge less than 1 rupee.
+    if (typeof price !== 'number' || !Number.isFinite(price) || (price !== 0 && !(price >= 1))) {
+      throw new AppError('price must be 0 (free) or at least 1', 400);
     }
     fields.price = price;
   }

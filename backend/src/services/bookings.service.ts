@@ -33,12 +33,14 @@ export const createBooking = ({ userId, eventId, quantity }: CreateBookingInput)
     throw new AppError(`Only ${remaining} ticket${remaining === 1 ? '' : 's'} remaining`, 409);
   }
 
-  return bookingModel.createBooking({
+  const booking = bookingModel.createBooking({
     userId,
     eventId,
     quantity,
     totalPrice: roundMoney(event.price * quantity),
   });
+  // Nothing to pay, so it is confirmed straight away.
+  return booking.totalPrice === 0 ? bookingModel.markBookingPaid(booking.id)! : booking;
 };
 
 export const listUserBookings = (userId: string): Booking[] => bookingModel.listBookingsByUser(userId);
@@ -81,7 +83,7 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
   }
 };
 
-export type PaymentState = 'unpaid' | 'paid' | 'refunded' | 'refund_pending';
+export type PaymentState = 'unpaid' | 'paid' | 'free' | 'refunded' | 'refund_pending';
 
 /** A booking as its owner sees it: with the event, where the money is, and what can still be done. */
 export const describeBooking = (booking: Booking) => {
@@ -90,6 +92,7 @@ export const describeBooking = (booking: Booking) => {
 
   let paymentStatus: PaymentState = 'unpaid';
   if (refund) paymentStatus = 'refunded';
+  else if (booking.status === 'paid' && booking.totalPrice === 0) paymentStatus = 'free';
   // Money was taken for an event that is off, and the automatic refund did not go through.
   else if (booking.status === 'paid') paymentStatus = event?.status === 'cancelled' ? 'refund_pending' : 'paid';
 

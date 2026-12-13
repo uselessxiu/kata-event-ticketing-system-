@@ -42,6 +42,7 @@ export const bookings = sqliteTable(
     status: text('status').$type<BookingStatus>().notNull(),
     createdAt: text('created_at').notNull(),
     cancelledAt: text('cancelled_at'),
+    expired: integer('expired', { mode: 'boolean' }), // cancelled because it was not paid in time
   },
   (table) => [index('bookings_event_idx').on(table.eventId), index('bookings_user_idx').on(table.userId)],
 );
