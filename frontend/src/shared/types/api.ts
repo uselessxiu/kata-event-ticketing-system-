@@ -26,6 +26,7 @@ export interface EventItem {
   id: string
   /** The unique "Event ID" people see. */
   eventNumber: number
+  code: string
   title: string
   description?: string
   category?: string
@@ -81,6 +82,7 @@ export interface Payment {
 
 export interface EventInput {
   title: string
+  code?: string
   description: string
   category: string
   location: string

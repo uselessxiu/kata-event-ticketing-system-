@@ -16,6 +16,7 @@ const toLocalInput = (iso: string) => {
 
 const toForm = (event?: AdminEvent) => ({
   title: event?.title ?? '',
+  code: event?.code ?? '',
   description: event?.description ?? '',
   category: event?.category ?? '',
   location: event?.location ?? '',
@@ -48,7 +49,8 @@ function EventForm({ event, back }: { event?: AdminEvent; back: string }) {
     const status = submitter?.value === 'draft' ? 'draft' : 'published'
 
     const save = () => {
-      if (!event) return createEvent({ ...toInput(form), status })
+      // With no code, the server makes one up.
+      if (!event) return createEvent({ ...toInput(form), code: form.code.trim() || undefined, status })
 
       // Send only what changed, so e.g. a price can be fixed without touching the date.
       const before = toForm(event)
@@ -65,6 +67,19 @@ function EventForm({ event, back }: { event?: AdminEvent; back: string }) {
   return (
     <form className="card grid max-w-2xl gap-4 sm:grid-cols-2 sm:p-7" onSubmit={submit}>
       <TextField className="sm:col-span-2" label="Title" required {...field('title')} />
+      <TextField
+        className="sm:col-span-2"
+        label={event ? 'Event code' : 'Event code (optional)'}
+        required={Boolean(event)}
+        maxLength={30}
+        pattern="\s*[A-Za-z0-9_\-]+\s*"
+        hint={
+          event
+            ? 'Letters, numbers, hyphens and underscores. No two events share a code.'
+            : 'Letters, numbers, hyphens and underscores. Leave empty to have one made for you.'
+        }
+        {...field('code')}
+      />
       <div className="grid gap-1.5 sm:col-span-2">
         <label htmlFor="description" className="text-sm font-medium">
           Description (optional)
