@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
@@ -14,8 +15,9 @@ export interface TokenUser {
   role: UserRole;
 }
 
-export const signToken = ({ id, role }: TokenUser): string =>
-  jwt.sign({ sub: id, role }, env.jwtSecret, {
+// `jti` keeps two logins in the same second apart, so logging out ends only one of them.
+export const signToken = ({ id, role, tokenVersion }: TokenUser & { tokenVersion?: number }): string =>
+  jwt.sign({ sub: id, role, ver: tokenVersion ?? 0, jti: randomUUID() }, env.jwtSecret, {
     algorithm: ALGORITHM,
     issuer: ISSUER,
     audience: AUDIENCE,

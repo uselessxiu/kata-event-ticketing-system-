@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import { UserRole } from '../models/user.model';
+import { assertSessionActive } from '../services/session.service';
 import { TokenUser, verifyToken } from '../utils/token';
 
 export type AuthenticatedUser = TokenUser;
@@ -22,7 +23,9 @@ export const authenticate = (req: Request, _res: Response, next: NextFunction): 
   }
 
   try {
-    req.user = verifyToken(token);
+    const user = verifyToken(token);
+    assertSessionActive(token, user.id);
+    req.user = user;
     next();
   } catch (err) {
     next(err);

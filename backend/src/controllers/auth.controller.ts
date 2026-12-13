@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import { UserRole } from '../models/user.model';
 import * as authService from '../services/auth.service';
+import { endSession } from '../services/session.service';
 
 // 'admin' is deliberately not self-assignable at registration.
 const ALLOWED_ROLES: readonly UserRole[] = ['customer', 'organizer'];
@@ -73,4 +74,11 @@ export const updateProfile = async (req: Request, res: Response, next: NextFunct
   } catch (err) {
     next(err);
   }
+};
+
+// Errors thrown below reach the error handler: Express 5 also catches rejected promises.
+
+export const logout = (req: Request, res: Response): void => {
+  endSession(req.headers.authorization!.split(' ')[1]);
+  res.status(204).end();
 };
