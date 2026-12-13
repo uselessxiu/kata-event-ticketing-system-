@@ -2,6 +2,9 @@
 
 export type UserRole = 'customer' | 'organizer' | 'admin'
 
+/** What a person picks when signing up or logging in. */
+export type AccountType = Exclude<UserRole, 'admin'>
+
 export interface User {
   id: string
   name: string

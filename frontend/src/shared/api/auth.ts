@@ -1,11 +1,11 @@
-import type { AuthResponse, User } from '../types/api'
+import type { AccountType, AuthResponse, User } from '../types/api'
 import { request } from './client'
 
-export const login = (email: string, password: string) =>
-  request<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } })
+export const login = (email: string, password: string, accountType: AccountType) =>
+  request<AuthResponse>('/auth/login', { method: 'POST', body: { email, password, accountType } })
 
-export const register = (input: { name: string; email: string; password: string }) =>
-  request<AuthResponse>('/auth/register', { method: 'POST', body: { ...input, role: 'customer' } })
+export const register = (input: { name: string; email: string; password: string; role: AccountType }) =>
+  request<AuthResponse>('/auth/register', { method: 'POST', body: input })
 
 export const updateProfile = (changes: { name?: string; currentPassword?: string; newPassword?: string }) =>
   request<User>('/auth/me', { method: 'PATCH', body: changes })

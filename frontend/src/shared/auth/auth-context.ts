@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { User, UserRole } from '../types/api'
+import type { AccountType, User, UserRole } from '../types/api'
 
 export interface AuthContextValue {
   user: User | null
@@ -8,8 +8,8 @@ export interface AuthContextValue {
   hasRole: (...roles: UserRole[]) => boolean
   /** True after the session ended on its own (expired or rejected), until the next login. */
   sessionExpired: boolean
-  login: (email: string, password: string) => Promise<void>
-  register: (input: { name: string; email: string; password: string }) => Promise<void>
+  login: (email: string, password: string, accountType: AccountType) => Promise<void>
+  register: (input: { name: string; email: string; password: string; role: AccountType }) => Promise<void>
   logout: () => void
   /** Replaces the stored user after a profile change. */
   updateUser: (user: User) => void

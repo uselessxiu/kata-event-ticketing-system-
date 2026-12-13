@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.role === 'admin',
       hasRole: (...roles) => user !== null && roles.includes(user.role),
       sessionExpired,
-      login: async (email, password) => startSession(await authApi.login(email, password)),
+      login: async (email, password, accountType) => startSession(await authApi.login(email, password, accountType)),
       register: async (input) => startSession(await authApi.register(input)),
       logout,
       updateUser,
