@@ -8,6 +8,11 @@ export const tokenFor = (
   role: UserRole,
   options: jwt.SignOptions = { expiresIn: '1h' },
   userId: string = `test-${role}-id`,
-): string => jwt.sign({ sub: userId, role }, env.jwtSecret, options);
+): string =>
+  jwt.sign({ sub: userId, role }, env.jwtSecret, {
+    issuer: 'event-ticketing-api',
+    audience: 'event-ticketing-app',
+    ...options,
+  });
 
 export const bearer = (token: string): string => `Bearer ${token}`;
