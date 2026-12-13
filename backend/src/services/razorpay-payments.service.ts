@@ -119,3 +119,19 @@ export const handleCapturedPayment = async (orderId: string, paymentId: string):
     if (!orderModel.findOrder(orderId)!.returned.includes(paymentId)) throw err;
   }
 };
+
+/**
+ * Records a payment that was made for this booking but never reported to us (the customer closed the
+ * page and no webhook arrived). Returns whether money had been paid. Throws if Razorpay can't say.
+ */
+export const recoverPayment = async (bookingId: string): Promise<boolean> => {
+  const order = orderModel.findOrderByBookingId(bookingId);
+  if (!order) return false; // never got as far as paying
+
+  const { items } = await razorpay.fetchOrderPayments(order.orderId);
+  const paid = items.find((p) => (p.status === 'captured' || p.status === 'authorized') && !order.returned.includes(p.id));
+  if (!paid) return false;
+
+  await settle(order, paid.id);
+  return true;
+};

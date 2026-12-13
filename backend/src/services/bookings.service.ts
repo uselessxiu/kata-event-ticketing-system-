@@ -19,19 +19,6 @@ const roundMoney = (amount: number): number => Math.round(amount * 100) / 100;
 const holdMs = () => env.bookingHoldMinutes * 60 * 1000;
 
 /**
- * Cancels unpaid bookings whose time is up, freeing their seats. Run before each API request rather
- * than on a timer. A booking with a payment in progress is locked and left for next time.
- */
-export const releaseExpiredHolds = (): void => {
-  const cutoff = new Date(Date.now() - holdMs()).toISOString();
-  for (const { id } of bookingModel.listUnpaidBookingsMadeBy(cutoff)) {
-    if (!tryLock(id)) continue;
-    bookingModel.markBookingExpired(id);
-    unlock(id);
-  }
-};
-
-/**
  * The capacity check and the insert below run synchronously with no `await` between them, so two
  * simultaneous requests cannot both pass the check (Node runs one at a time). With a real database
  * this must become a transaction (e.g. lock the event row) to keep the same guarantee.

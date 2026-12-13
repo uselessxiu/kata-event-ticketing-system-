@@ -43,6 +43,9 @@ const call = async <T>(path: string, body?: object): Promise<T> => {
 export const createOrder = (amount: number, receipt: string) =>
   call<{ id: string }>('/orders', { amount, currency: 'INR', receipt });
 
+export const fetchOrderPayments = (orderId: string) =>
+  call<{ items: RazorpayPayment[] }>(`/orders/${encodeURIComponent(orderId)}/payments`);
+
 export const fetchPayment = (paymentId: string) => call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`);
 
 export const capturePayment = (paymentId: string, amount: number) =>
