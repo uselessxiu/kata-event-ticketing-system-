@@ -47,3 +47,12 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     next(err);
   }
 };
+
+// TDD scaffold: not implemented yet.
+export const getProfile = (_req: Request, _res: Response, next: NextFunction): void => {
+  next(new AppError('Not implemented: getProfile', 501));
+};
+
+export const updateProfile = (_req: Request, _res: Response, next: NextFunction): void => {
+  next(new AppError('Not implemented: updateProfile', 501));
+};
