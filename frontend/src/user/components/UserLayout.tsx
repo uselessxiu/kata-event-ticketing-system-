@@ -4,10 +4,12 @@ import { AppShell, type NavItem } from '../../shared/components/AppShell'
 import { VerifyEmailNotice } from './VerifyEmailNotice'
 
 export function UserLayout() {
-  const { isAuthenticated, isAdmin } = useAuth()
+  const { isAuthenticated, isAdmin, hasRole } = useAuth()
+  const isOrganizer = hasRole('organizer')
 
-  const nav: NavItem[] = [{ to: '/', label: 'Events', end: true }]
-  if (isAuthenticated) nav.push({ to: '/bookings', label: 'My bookings' }, { to: '/payments', label: 'Payments' }, { to: '/account', label: 'Account' })
+  // Organizers only reach this layout through the links in their emails.
+  const nav: NavItem[] = isOrganizer ? [{ to: '/organizer', label: 'My events' }] : [{ to: '/', label: 'Events', end: true }]
+  if (isAuthenticated && !isOrganizer) nav.push({ to: '/bookings', label: 'My bookings' }, { to: '/payments', label: 'Payments' }, { to: '/account', label: 'Account' })
   if (isAdmin) nav.push({ to: '/admin', label: 'Admin' })
 
   return (

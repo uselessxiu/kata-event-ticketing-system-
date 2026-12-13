@@ -1,5 +1,5 @@
 import { Route } from 'react-router-dom'
-import { GuestRoute, ProtectedRoute } from '../shared/auth/ProtectedRoute'
+import { BuyerRoute, GuestRoute, ProtectedRoute } from '../shared/auth/ProtectedRoute'
 import { ForgotPasswordPage } from '../shared/pages/ForgotPasswordPage'
 import { LoginPage } from '../shared/pages/LoginPage'
 import { NotFoundPage } from '../shared/pages/NotFoundPage'
@@ -19,8 +19,10 @@ import { RegisterPage } from './pages/RegisterPage'
 export const userRoutes = (
   <Route element={<UserLayout />}>
     {/* Public */}
-    <Route index element={<EventsPage />} />
-    <Route path="events/:id" element={<EventDetailPage />} />
+    <Route element={<BuyerRoute />}>
+      <Route index element={<EventsPage />} />
+      <Route path="events/:id" element={<EventDetailPage />} />
+    </Route>
 
     {/* Opened from links in emails, logged in or not */}
     <Route path="forgot-password" element={<ForgotPasswordPage />} />
@@ -34,7 +36,7 @@ export const userRoutes = (
     </Route>
 
     {/* Requires login */}
-    <Route element={<ProtectedRoute />}>
+    <Route element={<ProtectedRoute roles={['customer', 'admin']} />}>
       <Route path="bookings" element={<MyBookingsPage />} />
       <Route path="bookings/:id" element={<BookingDetailPage />} />
       <Route path="bookings/:id/pay" element={<CheckoutPage />} />

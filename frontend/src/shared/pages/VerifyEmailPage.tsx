@@ -14,6 +14,7 @@ export function VerifyEmailPage() {
   const { user, updateUser } = useAuth()
   const action = useAction()
   const [done, setDone] = useState(false)
+  const isOrganizer = user?.role === 'organizer'
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -27,7 +28,7 @@ export function VerifyEmailPage() {
   return (
     <AuthCard title="Confirm your email" onSubmit={onSubmit}>
       {done ? (
-        <p role="status">Your email address is confirmed. You can book tickets now.</p>
+        <p role="status">Your email address is confirmed. You can {isOrganizer ? 'publish events' : 'book tickets'} now.</p>
       ) : (
         <>
           <ErrorMessage message={token ? action.error : 'This link is incomplete. Open it from your email again.'} />
@@ -37,7 +38,7 @@ export function VerifyEmailPage() {
         </>
       )}
       <Link to="/" className="link justify-self-start text-sm">
-        Browse events
+        {isOrganizer ? 'My events' : 'Browse events'}
       </Link>
     </AuthCard>
   )

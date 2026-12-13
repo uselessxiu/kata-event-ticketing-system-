@@ -22,7 +22,7 @@ export function VerifyEmailNotice() {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
       <p role="status" className="min-w-0 flex-1">
-        {action.error ?? sent ?? `Confirm your email to book tickets. We sent a link to ${user.email}.`}
+        {action.error ?? sent ?? `Confirm your email to ${user.role === 'organizer' ? 'publish events' : 'book tickets'}. We sent a link to ${user.email}.`}
       </p>
       <button
         type="button"

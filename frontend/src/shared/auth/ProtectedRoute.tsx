@@ -12,13 +12,20 @@ export function ProtectedRoute({ roles }: { roles?: UserRole[] }) {
   return <Outlet />
 }
 
+/** Pages for buying tickets. Organizers sell them, so they are sent to their own events. */
+export function BuyerRoute() {
+  const { user } = useAuth()
+  return user?.role === 'organizer' ? <Navigate to="/organizer" replace /> : <Outlet />
+}
+
 /**
  * For login/register: logged-in users are sent on instead. This is the only post-login redirect.
  * The destination is the page they were trying to reach (set by ProtectedRoute), otherwise the
  * home page of their role.
  */
 export function GuestRoute() {
-  const { user, isAdmin } = useAuth()
+  const { user } = useAuth()
   const from = (useLocation().state as { from?: string } | null)?.from
-  return user ? <Navigate to={from ?? (isAdmin ? '/admin' : '/')} replace /> : <Outlet />
+  const home = user?.role === 'admin' ? '/admin' : user?.role === 'organizer' ? '/organizer' : '/'
+  return user ? <Navigate to={from ?? home} replace /> : <Outlet />
 }
