@@ -36,9 +36,11 @@ export function CheckInPage() {
         <ErrorMessage message={action.error} />
         {admitted && (
           <div role="status" className="rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-green-900">
-            <p className="font-semibold">Admit {admitted.name}</p>
+            <p className="font-semibold">
+              Admit {admitted.name}: {admitted.seats === 1 ? '1 person' : `${admitted.seats} people`}
+            </p>
             <p className="text-sm">
-              {admitted.eventTitle} · ticket {admitted.seat} of {admitted.quantity} · {formatDate(admitted.checkedInAt)}
+              {admitted.eventTitle} (Event ID {admitted.eventNumber}) · {formatDate(admitted.checkedInAt)}
             </p>
           </div>
         )}

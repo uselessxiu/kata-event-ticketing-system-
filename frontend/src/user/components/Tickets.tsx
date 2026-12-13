@@ -19,16 +19,7 @@ function QrCode({ code }: { code: string }) {
   return src ? <img src={src} alt={`QR code for ticket ${code}`} className="size-40" /> : <div className="size-40" />
 }
 
-const TicketCard = ({ ticket, total }: { ticket: Ticket; total: number }) => (
-  <li className="flex flex-col items-center gap-1 rounded-lg border border-zinc-300 p-3 text-center">
-    <QrCode code={ticket.code} />
-    <p className="font-mono text-sm font-semibold">{ticket.code}</p>
-    <p className="text-sm text-zinc-600">
-      Ticket {ticket.seat} of {total}
-    </p>
-    {ticket.checkedInAt && <p className="text-sm text-green-900">Checked in {formatDate(ticket.checkedInAt)}</p>}
-  </li>
-)
+const people = (n: number) => (n === 1 ? '1 person' : `${n} people`)
 
 export function Tickets({ bookingId }: { bookingId: string }) {
   const { data, error, loading } = useApi(() => listTickets(bookingId), [bookingId])
@@ -36,18 +27,19 @@ export function Tickets({ bookingId }: { bookingId: string }) {
   return (
     <section aria-labelledby="tickets" className="mt-5">
       <h2 id="tickets" className="font-semibold">
-        Your tickets
+        Your ticket
       </h2>
-      <p className="mt-1 text-sm text-zinc-600">Show one code per person at the door.</p>
       {loading && <Loading />}
       <ErrorMessage message={error} />
-      {data && (
-        <ul className="mt-3 flex flex-wrap gap-3">
-          {data.map((ticket) => (
-            <TicketCard key={ticket.code} ticket={ticket} total={data.length} />
-          ))}
-        </ul>
-      )}
+      {data?.map((ticket: Ticket) => (
+        <div key={ticket.code} className="mt-3 flex w-fit flex-col items-center gap-1 rounded-lg border border-zinc-300 p-3 text-center">
+          <QrCode code={ticket.code} />
+          <p className="font-mono text-sm font-semibold">{ticket.code}</p>
+          <p className="text-sm font-medium">Admits {people(ticket.seats)}</p>
+          {ticket.seats > 1 && <p className="max-w-44 text-sm text-zinc-600">Everyone on this booking enters together.</p>}
+          {ticket.checkedInAt && <p className="text-sm text-green-900">Checked in {formatDate(ticket.checkedInAt)}</p>}
+        </div>
+      ))}
     </section>
   )
 }

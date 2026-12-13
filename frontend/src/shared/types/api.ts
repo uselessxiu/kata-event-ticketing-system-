@@ -146,15 +146,16 @@ export interface CheckoutOrder {
 
 export interface Ticket {
   code: string
-  seat: number
+  /** How many people this one code admits. */
+  seats: number
   checkedInAt?: string
 }
 
 export interface CheckInResult {
   code: string
   checkedInAt: string
-  seat: number
-  quantity: number
+  seats: number
   name: string
   eventTitle: string
+  eventNumber: number
 }
