@@ -241,4 +241,9 @@ describe('buying tickets', () => {
     }
   });
 
+  it('does not let an organizer buy tickets', async () => {
+    const organizer = await confirmed('organizer');
+    const eventId = await createEvent();
+    expect((await as(organizer.token).post('/api/bookings', { eventId, quantity: 1 })).status).toBe(403);
+  });
 });
