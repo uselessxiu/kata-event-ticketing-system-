@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 export type RefundStatus = 'succeeded';
 
 export interface Refund {
@@ -14,30 +16,28 @@ export interface Refund {
 
 export type NewRefund = Omit<Refund, 'id' | 'createdAt'>;
 
-// TDD scaffold: the in-memory store exists, the behaviour does not.
-// Keep access behind these functions so a Postgres repository can replace this file later.
+// In-memory store until the PostgreSQL data layer is added. Only successful refunds are stored.
+// Map insertion order is used for "newest first" because timestamps can collide within a millisecond.
 const refunds = new Map<string, Refund>();
 
 export const resetRefunds = (): void => {
   refunds.clear();
 };
 
-export const createRefund = (_input: NewRefund): Refund => {
-  throw new Error('Not implemented: createRefund');
+export const createRefund = (input: NewRefund): Refund => {
+  const refund: Refund = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
+  refunds.set(refund.id, refund);
+  return refund;
 };
 
-export const findRefundById = (_id: string): Refund | undefined => {
-  throw new Error('Not implemented: findRefundById');
-};
+export const findRefundById = (id: string): Refund | undefined => refunds.get(id);
 
-export const findRefundByBookingId = (_bookingId: string): Refund | undefined => {
-  throw new Error('Not implemented: findRefundByBookingId');
-};
+export const findRefundByBookingId = (bookingId: string): Refund | undefined =>
+  [...refunds.values()].find((r) => r.bookingId === bookingId);
 
-export const listRefunds = (): Refund[] => {
-  throw new Error('Not implemented: listRefunds');
-};
+/** Every refund, most recent first. */
+export const listRefunds = (): Refund[] => [...refunds.values()].reverse();
 
-export const listRefundsByUser = (_userId: string): Refund[] => {
-  throw new Error('Not implemented: listRefundsByUser');
-};
+/** One customer's refunds, most recent first. */
+export const listRefundsByUser = (userId: string): Refund[] =>
+  [...refunds.values()].filter((r) => r.userId === userId).reverse();

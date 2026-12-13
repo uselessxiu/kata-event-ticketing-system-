@@ -2,9 +2,9 @@ import { AppError } from '../errors/AppError';
 import * as bookingModel from '../models/booking.model';
 import { Booking } from '../models/booking.model';
 import { findEventById } from '../models/event.model';
-import { findPaymentByBookingId, markPaymentRefunded } from '../models/payment.model';
+import { findPaymentByBookingId } from '../models/payment.model';
 import { tryLock, unlock } from './booking-lock';
-import * as gateway from './payment-gateway';
+import { issueRefund } from './refunds.service';
 
 interface CreateBookingInput {
   userId: string;
@@ -62,13 +62,7 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
     if (booking.status === 'paid') {
       const payment = findPaymentByBookingId(id);
       if (payment && payment.status === 'succeeded') {
-        const result = await gateway.refund({
-          paymentId: payment.id,
-          amount: payment.amount,
-          currency: payment.currency,
-        });
-        if (!result.ok) throw new AppError('Refund failed; the booking was not cancelled', 502);
-        markPaymentRefunded(payment.id);
+        await issueRefund(payment, 'Booking cancelled by customer');
       }
     }
     return bookingModel.markBookingCancelled(id)!;
