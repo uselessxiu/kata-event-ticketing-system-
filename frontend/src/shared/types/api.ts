@@ -96,6 +96,7 @@ export interface AdminEvent extends EventItem {
 export interface AdminBooking extends Booking {
   userName: string
   userEmail: string
+  userAccountId?: number
   eventTitle: string
   checkedIn: number
 }

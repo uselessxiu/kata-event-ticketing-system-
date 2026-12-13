@@ -13,10 +13,18 @@ const statusLabel = (b: AdminBooking) => {
   return b.status === 'paid' && b.totalPrice === 0 ? 'Confirmed (free)' : STATUS[b.status]
 }
 
-export function AttendeesPage() {
+export function AttendeesPage({
+  loadEvents = listAllEvents,
+  loadBookings = listAllBookings,
+  back = { to: '/admin/payments', label: 'All payments' },
+}: {
+  loadEvents?: typeof listAllEvents
+  loadBookings?: (eventId: string) => ReturnType<typeof listAllBookings>
+  back?: { to: string; label: string }
+}) {
   const { id = '' } = useParams()
   const { data, error, loading } = useApi(async () => {
-    const [events, bookings] = await Promise.all([listAllEvents(), listAllBookings(id)])
+    const [events, bookings] = await Promise.all([loadEvents(), loadBookings(id)])
     return { event: events.find((e) => e.id === id), bookings }
   }, [id])
 
@@ -25,8 +33,8 @@ export function AttendeesPage() {
   return (
     <>
       <p className="mb-3">
-        <Link to="/admin/payments" className="link">
-          All payments
+        <Link to={back.to} className="link">
+          {back.label}
         </Link>
       </p>
       <PageHeader
@@ -54,6 +62,7 @@ export function AttendeesPage() {
                   <th scope="row" className="px-4 py-3 font-medium">
                     {b.userName}
                     <span className="block font-normal text-zinc-600">{b.userEmail}</span>
+                    {b.userAccountId && <span className="block font-normal text-zinc-600 tabular-nums">ID {b.userAccountId}</span>}
                   </th>
                   <td className="px-4 py-3 tabular-nums">{b.quantity}</td>
                   <td className="px-4 py-3 tabular-nums">{formatMoney(b.totalPrice)}</td>

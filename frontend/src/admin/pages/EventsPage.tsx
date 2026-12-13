@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listAllEvents, updateEvent } from '../../shared/api/admin'
+import { deleteEvent } from '../../shared/api/organizer'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useAction } from '../../shared/hooks/useAction'
 import { useApi } from '../../shared/hooks/useApi'
-import { formatDate, formatPrice, isPast } from '../../shared/lib/format'
+import { formatDate, formatMoney, formatPrice, isPast } from '../../shared/lib/format'
 import type { AdminEvent } from '../../shared/types/api'
 import { EventStatusBadge } from '../components/EventStatusBadge'
 import { PageHeader } from '../components/PageHeader'
@@ -17,8 +18,10 @@ const TABS = {
 }
 type Tab = keyof typeof TABS
 
-export function EventsPage() {
-  const { data: events, error, loading, reload } = useApi(listAllEvents, [])
+/** The admin's events screen. Organizers get the same one, limited to their own events. */
+export function EventsPage({ organizer = false, load = listAllEvents }: { organizer?: boolean; load?: () => Promise<AdminEvent[]> }) {
+  const base = organizer ? '/organizer/events' : '/admin/events'
+  const { data: events, error, loading, reload } = useApi(load, [])
   const action = useAction()
   const [tab, setTab] = useState<Tab>('Upcoming')
   const [notice, setNotice] = useState<string | null>(null)
@@ -41,11 +44,20 @@ export function EventsPage() {
       const { cancellation } = await updateEvent(event.id, { status: 'cancelled' })
       if (!cancellation) return
       const failed = cancellation.failed
-        ? ` ${cancellation.failed} could not be refunded: handle them under Refunds.`
+        ? ` ${cancellation.failed} could not be refunded: ${organizer ? 'ask the administrator to refund them' : 'handle them under Refunds'}.`
         : ''
       setNotice(`Event cancelled. ${cancellation.cancelled} ${cancellation.cancelled === 1 ? 'booking' : 'bookings'} cancelled, ${cancellation.refunded} refunded.${failed}`)
     })
     reload()
+  }
+
+  const remove = async (event: AdminEvent) => {
+    if (!window.confirm(`Delete "${event.title}"? This cannot be undone.`)) return
+    setNotice(null)
+    if (await action.run(event.id, () => deleteEvent(event.id))) {
+      setNotice(`"${event.title}" was deleted.`)
+      reload()
+    }
   }
 
   const visible = events?.filter(TABS[tab]) ?? []
@@ -53,9 +65,9 @@ export function EventsPage() {
   return (
     <>
       <PageHeader
-        title="Events"
+        title={organizer ? 'My events' : 'Events'}
         action={
-          <Link to="/admin/events/new" className="btn-primary">
+          <Link to={`${base}/new`} className="btn-primary">
             New event
           </Link>
         }
@@ -100,30 +112,43 @@ export function EventsPage() {
                   </p>
                   <p className="mt-1 text-sm tabular-nums">
                     {formatPrice(event.price)} · {event.ticketsBooked} of {event.capacity} booked
+                    {organizer && ` · ${formatMoney(event.revenue)} collected`}
                   </p>
                 </div>
-                {event.status !== 'cancelled' && (
-                  <div className="flex flex-wrap gap-2">
-                    <Link to={`/admin/events/${event.id}/edit`} className="btn-secondary" aria-label={`Edit ${event.title}`}>
-                      Edit
+                <div className="flex flex-wrap gap-2">
+                  {organizer && event.ticketsBooked > 0 && (
+                    <Link to={`${base}/${event.id}/attendees`} className="btn-secondary" aria-label={`Attendees of ${event.title}`}>
+                      Attendees
                     </Link>
-                    {event.status === 'draft' && (
-                      <button type="button" className="btn-primary" disabled={busy} onClick={() => setStatus(event, 'published')}>
-                        Publish
-                      </button>
-                    )}
-                    {event.status === 'published' && event.ticketsBooked === 0 && !isPast(event.date) && (
-                      <button type="button" className="btn-secondary" disabled={busy} onClick={() => setStatus(event, 'draft')}>
-                        Unpublish
-                      </button>
-                    )}
-                    {!isPast(event.date) && (
-                      <button type="button" className="btn-danger" disabled={busy} onClick={() => cancel(event)}>
-                        {busy ? 'Working…' : 'Cancel event'}
-                      </button>
-                    )}
-                  </div>
-                )}
+                  )}
+                  {event.status !== 'cancelled' && (
+                    <>
+                      <Link to={`${base}/${event.id}/edit`} className="btn-secondary" aria-label={`Edit ${event.title}`}>
+                        Edit
+                      </Link>
+                      {event.status === 'draft' && (
+                        <button type="button" className="btn-primary" disabled={busy} onClick={() => setStatus(event, 'published')}>
+                          Publish
+                        </button>
+                      )}
+                      {event.status === 'published' && event.ticketsBooked === 0 && !isPast(event.date) && (
+                        <button type="button" className="btn-secondary" disabled={busy} onClick={() => setStatus(event, 'draft')}>
+                          Unpublish
+                        </button>
+                      )}
+                      {!isPast(event.date) && (
+                        <button type="button" className="btn-danger" disabled={busy} onClick={() => cancel(event)}>
+                          {busy ? 'Working…' : 'Cancel event'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {organizer && event.ticketsBooked === 0 && (
+                    <button type="button" className="btn-danger" disabled={busy} onClick={() => remove(event)} aria-label={`Delete ${event.title}`}>
+                      Delete
+                    </button>
+                  )}
+                </div>
               </li>
             )
           })}

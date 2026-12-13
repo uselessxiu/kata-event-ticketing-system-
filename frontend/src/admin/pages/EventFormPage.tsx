@@ -32,7 +32,7 @@ const toInput = (form: Form): EventInput => ({
   capacity: Number(form.capacity),
 })
 
-function EventForm({ event }: { event?: AdminEvent }) {
+function EventForm({ event, back }: { event?: AdminEvent; back: string }) {
   const navigate = useNavigate()
   const action = useAction()
   const [form, setForm] = useState(() => toForm(event))
@@ -59,7 +59,7 @@ function EventForm({ event }: { event?: AdminEvent }) {
       return Object.keys(changes).length ? updateEvent(event.id, changes) : Promise.resolve()
     }
 
-    if (await action.run('save', save)) navigate('/admin/events')
+    if (await action.run('save', save)) navigate(back)
   }
 
   return (
@@ -96,7 +96,7 @@ function EventForm({ event }: { event?: AdminEvent }) {
               Save as draft
             </button>
           )}
-          <Link to="/admin/events" className="btn-secondary">
+          <Link to={back} className="btn-secondary">
             Discard
           </Link>
         </div>
@@ -105,18 +105,24 @@ function EventForm({ event }: { event?: AdminEvent }) {
   )
 }
 
-export function NewEventPage() {
+export function NewEventPage({ back = '/admin/events' }: { back?: string }) {
   return (
     <>
       <PageHeader title="New event" />
-      <EventForm />
+      <EventForm back={back} />
     </>
   )
 }
 
-export function EditEventPage() {
+export function EditEventPage({
+  back = '/admin/events',
+  load = listAllEvents,
+}: {
+  back?: string
+  load?: () => Promise<AdminEvent[]>
+}) {
   const { id } = useParams()
-  const { data: events, error, loading } = useApi(listAllEvents, [id])
+  const { data: events, error, loading } = useApi(load, [id])
   const event = events?.find((e) => e.id === id)
 
   return (
@@ -125,7 +131,7 @@ export function EditEventPage() {
       {loading ? (
         <Loading />
       ) : event && event.status !== 'cancelled' ? (
-        <EventForm key={event.id} event={event} />
+        <EventForm key={event.id} event={event} back={back} />
       ) : (
         <ErrorMessage message={error ?? (event ? 'Cancelled events cannot be edited.' : 'Event not found')} />
       )}
