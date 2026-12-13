@@ -57,7 +57,8 @@ export function AttendeesPage() {
                   </th>
                   <td className="px-4 py-3 tabular-nums">{b.quantity}</td>
                   <td className="px-4 py-3 tabular-nums">{formatMoney(b.totalPrice)}</td>
-                  <td className="px-4 py-3">{statusLabel(b)}</td>
+                  <td className="px-4 py-3">{statusLabel(b)}
+                    {b.checkedIn > 0 && <span className="block text-zinc-600">{b.checkedIn} of {b.quantity} checked in</span>}</td>
                 </tr>
               ))}
             </tbody>

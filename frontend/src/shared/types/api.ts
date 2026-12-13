@@ -92,6 +92,7 @@ export interface AdminBooking extends Booking {
   userName: string
   userEmail: string
   eventTitle: string
+  checkedIn: number
 }
 
 export interface PlatformStats {
@@ -133,4 +134,19 @@ export interface CheckoutOrder {
   orderId: string
   amount: number // paise
   currency: 'INR'
+}
+
+export interface Ticket {
+  code: string
+  seat: number
+  checkedInAt?: string
+}
+
+export interface CheckInResult {
+  code: string
+  checkedInAt: string
+  seat: number
+  quantity: number
+  name: string
+  eventTitle: string
 }

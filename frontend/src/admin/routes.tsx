@@ -3,6 +3,7 @@ import { ProtectedRoute } from '../shared/auth/ProtectedRoute'
 import { NotFoundPage } from '../shared/pages/NotFoundPage'
 import { AdminLayout } from './components/AdminLayout'
 import { AttendeesPage } from './pages/AttendeesPage'
+import { CheckInPage } from './pages/CheckInPage'
 import { EditEventPage, NewEventPage } from './pages/EventFormPage'
 import { EventsPage } from './pages/EventsPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -21,6 +22,7 @@ export const adminRoutes = (
       <Route path="payments" element={<PaymentsPage />} />
       <Route path="payments/:id" element={<AttendeesPage />} />
       <Route path="refunds" element={<RefundsPage />} />
+      <Route path="check-in" element={<CheckInPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   </Route>

@@ -15,6 +15,7 @@ export function AdminLayout() {
         { to: '/admin/events', label: 'Events' },
         { to: '/admin/payments', label: 'Payments' },
         { to: '/admin/refunds', label: 'Refunds' },
+        { to: '/admin/check-in', label: 'Check in' },
         { to: '/', label: 'View site', end: true },
       ]}
     />

@@ -2,6 +2,7 @@ import type {
   AdminBooking,
   AdminEvent,
   CancellationSummary,
+  CheckInResult,
   EventInput,
   EventItem,
   EventStatus,
@@ -23,3 +24,5 @@ export const updateEvent = (id: string, changes: Partial<EventInput> & { status?
 export const listRefunds = () => request<Refund[]>('/refunds')
 export const refundBooking = (bookingId: string, reason: string) =>
   request<Refund>('/refunds', { method: 'POST', body: { bookingId, reason } })
+
+export const checkIn = (code: string) => request<CheckInResult>('/admin/check-in', { method: 'POST', body: { code } })

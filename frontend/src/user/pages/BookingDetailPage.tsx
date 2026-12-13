@@ -6,6 +6,7 @@ import { useApi } from '../../shared/hooks/useApi'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 import { formatDate, formatMoney } from '../../shared/lib/format'
 import { BookingActions } from '../components/BookingActions'
+import { Tickets } from '../components/Tickets'
 import { bookingStatus, refundMessage } from '../lib/booking'
 
 export function BookingDetailPage() {
@@ -72,6 +73,8 @@ export function BookingDetailPage() {
           <p className="mt-1 text-zinc-700">{refundMessage(booking)}</p>
           {booking.refund?.reason && <p className="text-sm text-zinc-600">Reason: {booking.refund.reason}</p>}
         </section>
+
+        {(booking.paymentStatus === 'paid' || booking.paymentStatus === 'free') && <Tickets bookingId={booking.id} />}
 
         <div className="mt-6 grid gap-3">
           <ErrorMessage message={action.error} />
