@@ -43,6 +43,13 @@
       "when": 1797163503918,
       "tag": "0005_tough_black_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797171209973,
+      "tag": "0006_sharp_mojo",
+      "breakpoints": true
     }
   ]
 }

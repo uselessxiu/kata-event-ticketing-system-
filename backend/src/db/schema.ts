@@ -33,6 +33,7 @@ export const events = sqliteTable('events', {
   createdBy: text('created_by').notNull(),
   createdAt: text('created_at').notNull(),
   eventNumber: integer('event_number').unique(), // the "Event ID" people see
+  code: text('code').unique(), // the organiser's own reference, in capitals
 });
 
 /** Last number handed out, by name. A number is never reused, even after its row is deleted. */

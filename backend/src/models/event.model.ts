@@ -19,9 +19,11 @@ export interface Event {
   createdBy: string; // user id of the admin
   createdAt: string;
   eventNumber: number; // unique, and never reused
+  code: string; // unique among events, in capitals
 }
 
-export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'eventNumber'>;
+/** Without a code, one is made up from the event number. */
+export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'eventNumber' | 'code'> & { code?: string };
 
 export interface EventFilters {
   category?: string;
@@ -55,11 +57,25 @@ const takeEventNumber = (): number =>
     .returning()
     .get().value;
 
+export const findEventByCode = (code: string): Event | undefined => {
+  const row = db.select().from(events).where(eq(events.code, code)).get();
+  return row && toEvent(row);
+};
+
+/** "EVT-1005", or "EVT-1005-2" and so on if someone has already chosen that for their own event. */
+const unusedCode = (eventNumber: number): string => {
+  let code = `EVT-${eventNumber}`;
+  for (let n = 2; findEventByCode(code); n += 1) code = `EVT-${eventNumber}-${n}`;
+  return code;
+};
+
 export const createEvent = (input: NewEvent): Event => {
   const id = randomUUID();
   transaction(() => {
+    const eventNumber = takeEventNumber();
+    const code = input.code ?? unusedCode(eventNumber);
     db.insert(events)
-      .values({ ...input, id, createdAt: new Date().toISOString(), eventNumber: takeEventNumber() })
+      .values({ ...input, id, createdAt: new Date().toISOString(), eventNumber, code })
       .run();
   });
   return findEventById(id)!;

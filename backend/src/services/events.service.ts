@@ -67,6 +67,16 @@ export const deleteEvent = (id: string, user: TokenUser): void => {
   eventModel.deleteEvent(id);
 };
 
+const assertCodeFree = (code: string, eventId?: string): void => {
+  const holder = eventModel.findEventByCode(code);
+  if (holder && holder.id !== eventId) throw new AppError(`Event code ${code} is already used by another event`, 409);
+};
+
+export const createEvent = (input: eventModel.NewEvent): eventModel.Event => {
+  if (input.code) assertCodeFree(input.code);
+  return eventModel.createEvent(input);
+};
+
 export const addSeats = (id: string, seats: number, user: TokenUser): eventModel.Event => {
   const event = findManagedEvent(id, user);
   if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
@@ -77,6 +87,7 @@ export const addSeats = (id: string, seats: number, user: TokenUser): eventModel
 export const updateEvent = async (id: string, changes: Partial<eventModel.NewEvent>, user: TokenUser) => {
   const event = findManagedEvent(id, user);
   if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
+  if (changes.code !== undefined) assertCodeFree(changes.code, id);
 
   const booked = bookingModel.countBookedTickets(id);
   if (changes.capacity !== undefined && changes.capacity < booked) {

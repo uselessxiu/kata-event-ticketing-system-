@@ -7,6 +7,7 @@ import { isUuid } from '../utils/validation';
 
 // Requires a calendar date up front so Date.parse can't accept loose strings like "1".
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}/;
+const EVENT_CODE_PATTERN = /^[A-Z0-9_-]{1,30}$/;
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
@@ -64,6 +65,14 @@ const parseEventFields = (body: Record<string, unknown>, partial: boolean): Part
     }
     fields.capacity = capacity;
   }
+  // Optional when creating. Compared in capitals, so "rock-1" and "ROCK-1" are the same code.
+  if (body.code !== undefined) {
+    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+    if (!EVENT_CODE_PATTERN.test(code)) {
+      throw new AppError('code must be 1 to 30 letters, numbers, hyphens or underscores', 400);
+    }
+    fields.code = code;
+  }
   // Optional text: sending "" clears it.
   if (description !== undefined) fields.description = optionalString(description, 'description');
   if (category !== undefined) fields.category = optionalString(category, 'category');
@@ -86,7 +95,7 @@ export const createEvent = (req: Request, res: Response, next: NextFunction): vo
     const fields = parseEventFields(body, false) as Omit<eventModel.NewEvent, 'status' | 'createdBy'>;
     const status = body.status === undefined ? 'published' : parseStatus(body.status, ['draft', 'published'] as const);
 
-    res.status(201).json(eventModel.createEvent({ ...fields, status, createdBy: req.user!.id }));
+    res.status(201).json(eventsService.createEvent({ ...fields, status, createdBy: req.user!.id }));
   } catch (err) {
     next(err);
   }
