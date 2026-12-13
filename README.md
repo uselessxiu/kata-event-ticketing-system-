@@ -64,5 +64,69 @@ System Pipeline
 
 
 
+Test Report (made by claude)
 
+
+
+## Tests by file
+
+All files are in `backend/src/tests/`.
+
+| File | What it covers | Tests | Passed |
+|---|---|---|---|
+| `account-recovery.test.ts` | Sign-up email codes and password reset | 22 | 22 |
+| `admin.test.ts` | Admin account and admin panel | 29 | 29 |
+| `assessment-api.test.ts` | The routes and rules named in the assessment | 45 | 45 |
+| `auth.test.ts` | Register and login | 4 | 4 |
+| `booking-emails.test.ts` | Booking, cancellation and event-change emails | 14 | 14 |
+| `booking-holds.test.ts` | Releasing unpaid bookings | 7 | 7 |
+| `bookings.test.ts` | Booking tickets and overbooking | 35 | 35 |
+| `cancellations.test.ts` | Cancelling bookings | 19 | 19 |
+| `customer.test.ts` | Availability, filters and booking history | 19 | 19 |
+| `database.test.ts` | Data surviving a restart | 7 | 7 |
+| `event-codes.test.ts` | Unique event codes | 14 | 14 |
+| `event-ids.test.ts` | Event ID numbers | 4 | 4 |
+| `events.test.ts` | Creating, editing and listing events | 46 | 46 |
+| `free-bookings.test.ts` | Free events | 8 | 8 |
+| `holds-razorpay.test.ts` | Payment check before releasing seats | 3 | 3 |
+| `login-limit.test.ts` | Limit on login attempts | 9 | 9 |
+| `mailer.test.ts` | Sending email | 11 | 11 |
+| `organizers.test.ts` | Organizer accounts and permissions | 27 | 27 |
+| `payments.test.ts` | Payments | 42 | 42 |
+| `rate-limits.test.ts` | Limit on repeated requests | 8 | 8 |
+| `razorpay.test.ts` | Razorpay checkout | 26 | 26 |
+| `refunds.test.ts` | Refunds | 46 | 46 |
+| `sessions.test.ts` | Logging out | 4 | 4 |
+| `tickets.test.ts` | Tickets and check-in | 16 | 16 |
+| `token.test.ts` | Login tokens | 47 | 47 |
+| `app.test.ts` | Health check and unknown addresses | 4 | 4 |
+
+## How to run
+
+```bash
+cd backend
+npm ci
+npx jest --coverage
+```
+
+## How the tests work
+
+Jest and Supertest send requests to the Express app. No real email is sent and no real payment is made.
+
+
+ Screenshots
+
+
+
+ 
+
+
+
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 32 19 PM" src="https://github.com/user-attachments/assets/d3406ade-8222-47a9-bbcb-37a1a81dabb6" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 32 06 PM" src="https://github.com/user-attachments/assets/3cec531b-bdcf-48e0-a6e2-acc6699091db" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 31 40 PM" src="https://github.com/user-attachments/assets/f711cc53-a97d-4c04-9d64-ea94842f7709" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 31 27 PM" src="https://github.com/user-attachments/assets/6729e702-a1a2-413e-b124-ce88ccf6f68c" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 31 21 PM" src="https://github.com/user-attachments/assets/dc44dba7-95ed-4074-9fa7-ca0a4618a928" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 31 12 PM" src="https://github.com/user-attachments/assets/e1ffa9b7-54a9-40d8-bfe4-9c69a61f987d" />
+<img width="1710" height="1112" alt="Screenshot 2026-12-13 at 9 30 54 PM" src="https://github.com/user-attachments/assets/a553ac0d-7e0f-45ed-84a6-fc28b8bd196c" />
 
