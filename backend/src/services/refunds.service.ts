@@ -16,6 +16,7 @@ export const issueRefund = async (payment: Payment, reason?: string): Promise<Re
     paymentId: payment.id,
     amount: payment.amount,
     currency: payment.currency,
+    providerPaymentId: payment.providerPaymentId,
   });
   if (!result.ok) throw new AppError('Refund could not be processed', 502);
 

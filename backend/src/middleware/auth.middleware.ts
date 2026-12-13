@@ -12,6 +12,8 @@ export interface AuthenticatedUser {
 declare module 'express-serve-static-core' {
   interface Request {
     user?: AuthenticatedUser;
+    /** Exact request bytes of a JSON body, for verifying webhook signatures. */
+    rawBody?: Buffer;
   }
 }
 

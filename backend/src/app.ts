@@ -10,7 +10,8 @@ export const createApp = (): Express => {
 
   app.use(helmet());
   app.use(cors());
-  app.use(express.json());
+  // The untouched bytes are kept because webhook signatures are computed over them.
+  app.use(express.json({ verify: (req, _res, buf) => void ((req as unknown as Request).rawBody = buf) }));
 
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });

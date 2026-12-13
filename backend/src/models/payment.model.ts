@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export type PaymentMethod = 'card' | 'wallet';
+export type PaymentMethod = 'card' | 'wallet' | 'upi' | 'netbanking' | 'other';
 export type PaymentStatus = 'succeeded' | 'refunded';
 
 export interface Payment {
@@ -8,7 +8,9 @@ export interface Payment {
   bookingId: string;
   userId: string;
   amount: number; // taken from the booking, never from the client
-  currency: 'USD';
+  currency: 'INR';
+  /** Razorpay payment id. Absent for test payments. */
+  providerPaymentId?: string;
   method: PaymentMethod;
   status: PaymentStatus;
   createdAt: string;
@@ -31,6 +33,9 @@ export const createPayment = (input: NewPayment): Payment => {
   payments.set(payment.id, payment);
   return payment;
 };
+
+export const findPaymentByProviderId = (providerPaymentId: string): Payment | undefined =>
+  [...payments.values()].find((p) => p.providerPaymentId === providerPaymentId);
 
 export const findPaymentById = (id: string): Payment | undefined => payments.get(id);
 

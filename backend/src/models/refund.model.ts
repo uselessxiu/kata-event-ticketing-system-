@@ -8,7 +8,7 @@ export interface Refund {
   bookingId: string;
   userId: string; // the customer who is being refunded (the booking owner)
   amount: number; // always the full payment amount
-  currency: 'USD';
+  currency: 'INR';
   reason?: string;
   status: RefundStatus;
   createdAt: string;
