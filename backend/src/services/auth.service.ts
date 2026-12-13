@@ -71,12 +71,20 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
 // Dummy hash so unknown emails cost the same as wrong passwords (avoids user enumeration by timing).
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
-export const login = async (emailInput: string, password: string): Promise<AuthResult> => {
+/** The kinds of account a person can say they are logging in to. Admins fit either. */
+export type AccountType = Exclude<UserRole, 'admin'>;
+
+export const login = async (emailInput: string, password: string, accountType?: AccountType): Promise<AuthResult> => {
   const user = findUserByEmail(emailInput.trim());
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
 
   if (!user || !valid) {
     throw new AppError('Invalid email or password', 401);
+  }
+  // Only said once the password is right, so it reveals nothing to anyone else.
+  if (accountType && user.role !== 'admin' && user.role !== accountType) {
+    const [kind, choice] = user.role === 'organizer' ? ['an organizer', 'Event organizer'] : ['a user', 'User'];
+    throw new AppError(`This is ${kind} account. Choose "${choice}" to log in.`, 403);
   }
 
   return { user: toPublicUser(user), token: signToken(user) };

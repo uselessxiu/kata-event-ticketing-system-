@@ -37,14 +37,18 @@ export const register = async (req: Request, res: Response, next: NextFunction):
 
 export const login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { email, password } = req.body ?? {};
+    const { email, password, accountType } = req.body ?? {};
 
     // Malformed credentials are treated the same as wrong ones: 401.
     if (!isNonEmptyString(email) || typeof password !== 'string' || password.length === 0) {
       throw new AppError('Invalid email or password', 401);
     }
 
-    res.status(200).json(await authService.login(email, password));
+    if (accountType !== undefined && !ALLOWED_ROLES.includes(accountType)) {
+      throw new AppError(`accountType must be one of: ${ALLOWED_ROLES.join(', ')}`, 400);
+    }
+
+    res.status(200).json(await authService.login(email, password, accountType));
   } catch (err) {
     next(err);
   }
