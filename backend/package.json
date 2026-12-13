@@ -12,7 +12,8 @@
     "test": "jest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/scripts/migrate.js",
-    "db:seed": "node dist/scripts/seed.js"
+    "db:seed": "node dist/scripts/seed.js",
+    "gmail:auth": "tsc -p tsconfig.json && node dist/scripts/gmail-auth.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
