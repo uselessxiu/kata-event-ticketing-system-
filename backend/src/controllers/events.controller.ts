@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import * as eventModel from '../models/event.model';
+import * as eventsService from '../services/events.service';
 import { isUuid } from '../utils/validation';
 
 // Requires a calendar date up front so Date.parse can't accept loose strings like "1".
@@ -29,36 +30,74 @@ const optionalString = (value: unknown, field: string): string | undefined => {
   return value.trim() || undefined;
 };
 
-export const createEvent = (req: Request, res: Response, next: NextFunction): void => {
-  try {
-    const { title, description, category, location, date, price, capacity } = req.body ?? {};
+/** Validates the event fields present in `body`. With `partial` false, the required ones must all be there. */
+const parseEventFields = (body: Record<string, unknown>, partial: boolean): Partial<eventModel.NewEvent> => {
+  const { title, description, category, location, date, price, capacity } = body;
+  const fields: Partial<eventModel.NewEvent> = {};
+  const present = (value: unknown) => !partial || value !== undefined;
 
+  if (present(title)) {
     if (!isNonEmptyString(title)) throw new AppError('title is required', 400);
+    fields.title = title.trim();
+  }
+  if (present(location)) {
     if (!isNonEmptyString(location)) throw new AppError('location is required', 400);
-
+    fields.location = location.trim();
+  }
+  if (present(date)) {
     if (date === undefined) throw new AppError('date is required', 400);
     const time = parseDate(date, 'date');
     if (time <= Date.now()) throw new AppError('date must be in the future', 400);
-
+    fields.date = new Date(time).toISOString();
+  }
+  if (present(price)) {
     if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) {
       throw new AppError('price must be a non-negative number', 400);
     }
+    fields.price = price;
+  }
+  if (present(capacity)) {
     if (typeof capacity !== 'number' || !Number.isInteger(capacity) || capacity <= 0) {
       throw new AppError('capacity must be a positive integer', 400);
     }
+    fields.capacity = capacity;
+  }
+  // Optional text: sending "" clears it.
+  if (description !== undefined) fields.description = optionalString(description, 'description');
+  if (category !== undefined) fields.category = optionalString(category, 'category');
+  return fields;
+};
 
-    const event = eventModel.createEvent({
-      title: title.trim(),
-      description: optionalString(description, 'description'),
-      category: optionalString(category, 'category'),
-      location: location.trim(),
-      date: new Date(time).toISOString(),
-      price,
-      capacity,
-      createdBy: req.user!.id,
-    });
+const parseStatus = <T extends eventModel.EventStatus>(value: unknown, allowed: readonly T[]): T => {
+  if (!allowed.includes(value as T)) throw new AppError(`status must be one of: ${allowed.join(', ')}`, 400);
+  return value as T;
+};
 
-    res.status(201).json(event);
+export const createEvent = (req: Request, res: Response, next: NextFunction): void => {
+  try {
+    const body = req.body ?? {};
+    const fields = parseEventFields(body, false) as Omit<eventModel.NewEvent, 'status' | 'createdBy'>;
+    const status = body.status === undefined ? 'published' : parseStatus(body.status, ['draft', 'published'] as const);
+
+    res.status(201).json(eventModel.createEvent({ ...fields, status, createdBy: req.user!.id }));
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const id = String(req.params.id);
+    if (!isUuid(id)) throw new AppError('Invalid event id', 400);
+
+    const body = req.body ?? {};
+    const changes = parseEventFields(body, true);
+    if (body.status !== undefined) {
+      changes.status = parseStatus(body.status, ['draft', 'published', 'cancelled'] as const);
+    }
+    if (Object.keys(changes).length === 0) throw new AppError('No changes were provided', 400);
+
+    res.status(200).json(await eventsService.updateEvent(id, changes));
   } catch (err) {
     next(err);
   }
@@ -96,15 +135,10 @@ export const getEventById = (req: Request, res: Response, next: NextFunction): v
     if (!isUuid(id)) throw new AppError('Invalid event id', 400);
 
     const event = eventModel.findEventById(id);
-    if (!event) throw new AppError('Event not found', 404);
+    if (!event || event.status === 'draft') throw new AppError('Event not found', 404);
 
     res.status(200).json(event);
   } catch (err) {
     next(err);
   }
-};
-
-// TDD scaffold: not implemented yet.
-export const updateEvent = (_req: Request, _res: Response, next: NextFunction): void => {
-  next(new AppError('Not implemented: updateEvent', 501));
 };

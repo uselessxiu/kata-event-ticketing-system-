@@ -1,14 +1,17 @@
-import { NextFunction, Request, Response } from 'express';
-import { AppError } from '../errors/AppError';
+import { Request, Response } from 'express';
+import * as adminService from '../services/admin.service';
 
-// TDD scaffold: handlers are unimplemented.
-const notImplemented = (name: string, next: NextFunction): void => {
-  next(new AppError(`Not implemented: ${name}`, 501));
+// Read-only and synchronous; Express forwards anything thrown here to the error handler.
+
+export const getStats = (_req: Request, res: Response): void => {
+  res.status(200).json(adminService.platformStats());
 };
 
-export const getStats = (_req: Request, _res: Response, next: NextFunction): void => notImplemented('getStats', next);
+export const listEvents = (_req: Request, res: Response): void => {
+  res.status(200).json(adminService.eventSummaries());
+};
 
-export const listEvents = (_req: Request, _res: Response, next: NextFunction): void => notImplemented('listEvents', next);
-
-export const listBookings = (_req: Request, _res: Response, next: NextFunction): void =>
-  notImplemented('listBookings', next);
+export const listBookings = (req: Request, res: Response): void => {
+  const { eventId } = req.query;
+  res.status(200).json(adminService.bookingsWithDetails(typeof eventId === 'string' ? eventId : undefined));
+};

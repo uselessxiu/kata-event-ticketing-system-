@@ -21,7 +21,9 @@ const roundMoney = (amount: number): number => Math.round(amount * 100) / 100;
  */
 export const createBooking = ({ userId, eventId, quantity }: CreateBookingInput): Booking => {
   const event = findEventById(eventId);
-  if (!event) throw new AppError('Event not found', 404);
+  // Drafts are not public, so they are reported as missing.
+  if (!event || event.status === 'draft') throw new AppError('Event not found', 404);
+  if (event.status === 'cancelled') throw new AppError('Event has been cancelled', 409);
 
   const remaining = event.capacity - bookingModel.countBookedTickets(eventId);
   if (remaining <= 0) throw new AppError('Event is sold out', 409);

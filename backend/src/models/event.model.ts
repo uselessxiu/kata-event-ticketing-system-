@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+export type EventStatus = 'draft' | 'published' | 'cancelled';
+
 export interface Event {
   id: string;
   title: string;
@@ -9,6 +11,7 @@ export interface Event {
   date: string; // ISO 8601
   price: number; // >= 0 (0 = free)
   capacity: number; // positive integer
+  status: EventStatus;
   createdBy: string; // user id of the admin
   createdAt: string;
 }
@@ -43,8 +46,21 @@ export const findEventById = (id: string): Event | undefined => events.get(id);
 
 const sameText = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
 
+/** Every event, whatever its status, soonest first. For admin use. */
+export const listAllEvents = (): Event[] => [...events.values()].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+
+export const updateEvent = (id: string, changes: Partial<NewEvent>): Event | undefined => {
+  const event = events.get(id);
+  if (!event) return undefined;
+  const updated: Event = { ...event, ...changes };
+  events.set(id, updated);
+  return updated;
+};
+
+/** The public listing: published events only. */
 export const listEvents = (filters: EventFilters = {}): Event[] =>
   [...events.values()]
+    .filter((e) => e.status === 'published')
     .filter((e) => {
       const time = Date.parse(e.date);
       return (

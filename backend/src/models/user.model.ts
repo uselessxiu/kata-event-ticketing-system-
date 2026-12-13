@@ -19,3 +19,5 @@ export const createUser = (user: User): User => {
   users.set(user.email.toLowerCase(), user);
   return user;
 };
+
+export const findUserById = (id: string): User | undefined => [...users.values()].find((u) => u.id === id);

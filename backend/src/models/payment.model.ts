@@ -48,3 +48,5 @@ export const markPaymentRefunded = (id: string): Payment | undefined => {
   payments.set(id, refunded);
   return refunded;
 };
+
+export const listAllPayments = (): Payment[] => [...payments.values()].reverse();

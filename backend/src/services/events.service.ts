@@ -1,0 +1,65 @@
+import { AppError } from '../errors/AppError';
+import * as bookingModel from '../models/booking.model';
+import * as eventModel from '../models/event.model';
+import { findPaymentByBookingId } from '../models/payment.model';
+import { tryLock, unlock } from './booking-lock';
+import { issueRefund } from './refunds.service';
+
+export interface CancellationSummary {
+  cancelled: number;
+  refunded: number;
+  /** Bookings left untouched because the refund failed or a payment was in progress. */
+  failed: number;
+}
+
+/** Cancels every active booking of a cancelled event, refunding the paid ones. */
+const cancelEventBookings = async (eventId: string): Promise<CancellationSummary> => {
+  const summary: CancellationSummary = { cancelled: 0, refunded: 0, failed: 0 };
+  const active = bookingModel.listAllBookings().filter((b) => b.eventId === eventId && b.status !== 'cancelled');
+
+  for (const { id } of active) {
+    if (!tryLock(id)) {
+      summary.failed += 1;
+      continue;
+    }
+    try {
+      // Re-read: the booking may have changed while earlier refunds were in flight.
+      const booking = bookingModel.findBookingById(id);
+      if (!booking || booking.status === 'cancelled') continue;
+
+      const payment = booking.status === 'paid' ? findPaymentByBookingId(id) : undefined;
+      if (payment?.status === 'succeeded') {
+        await issueRefund(payment, 'Event cancelled');
+        summary.refunded += 1;
+      }
+      bookingModel.markBookingCancelled(id);
+      summary.cancelled += 1;
+    } catch (err) {
+      console.error(`Could not cancel booking ${id}`, err);
+      summary.failed += 1;
+    } finally {
+      unlock(id);
+    }
+  }
+  return summary;
+};
+
+export const updateEvent = async (id: string, changes: Partial<eventModel.NewEvent>) => {
+  const event = eventModel.findEventById(id);
+  if (!event) throw new AppError('Event not found', 404);
+  if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
+
+  const booked = bookingModel.countBookedTickets(id);
+  if (changes.capacity !== undefined && changes.capacity < booked) {
+    throw new AppError(`Capacity cannot be lower than the ${booked} tickets already booked`, 409);
+  }
+  if (changes.status === 'draft' && booked > 0) {
+    throw new AppError('This event has bookings, so it cannot be unpublished. Cancel it instead.', 409);
+  }
+
+  // Applied before any refund so that no new bookings can arrive while refunds are running.
+  const updated = eventModel.updateEvent(id, changes)!;
+  if (changes.status !== 'cancelled') return updated;
+
+  return { ...updated, cancellation: await cancelEventBookings(id) };
+};

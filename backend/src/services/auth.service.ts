@@ -66,7 +66,26 @@ export const login = async (emailInput: string, password: string): Promise<AuthR
   return { user: toPublicUser(user), token: signToken(user) };
 };
 
-// TDD scaffold: not implemented yet.
-export const seedAdmin = async (_email: string | undefined, _password: string | undefined): Promise<void> => {
-  throw new Error('Not implemented: seedAdmin');
+const MIN_ADMIN_PASSWORD_LENGTH = 8;
+
+/**
+ * Creates the administrator account from configuration at startup (admins cannot self-register).
+ * Does nothing if unconfigured, and never changes an account that already exists.
+ */
+export const seedAdmin = async (email: string | undefined, password: string | undefined): Promise<void> => {
+  if (!email || !password) return;
+  if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    throw new Error(`ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`);
+  }
+  const normalized = email.trim().toLowerCase();
+  if (findUserByEmail(normalized)) return;
+
+  createUser({
+    id: randomUUID(),
+    name: 'Administrator',
+    email: normalized,
+    passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+    role: 'admin',
+    createdAt: new Date(),
+  });
 };

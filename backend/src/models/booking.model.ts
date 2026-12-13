@@ -61,3 +61,6 @@ export const markBookingCancelled = (id: string): Booking | undefined => {
   bookings.set(id, cancelled);
   return cancelled;
 };
+
+/** Every booking, most recent first. For admin use. */
+export const listAllBookings = (): Booking[] => [...bookings.values()].reverse();

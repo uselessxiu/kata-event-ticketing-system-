@@ -24,5 +24,7 @@ export const env = {
   nodeEnv,
   port: parsePort(process.env.PORT),
   jwtSecret: resolveJwtSecret(),
+  adminEmail: process.env.ADMIN_EMAIL,
+  adminPassword: process.env.ADMIN_PASSWORD,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
 } as const;
