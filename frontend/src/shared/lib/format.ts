@@ -14,3 +14,5 @@ export const formatDate = (iso: string): string =>
   })
 
 export const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : 'Something went wrong')
+
+export const isPast = (iso: string): boolean => Date.parse(iso) <= Date.now()

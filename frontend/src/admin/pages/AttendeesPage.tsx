@@ -1,0 +1,63 @@
+import { Link, useParams } from 'react-router-dom'
+import { listAllBookings, listAllEvents } from '../../shared/api/admin'
+import { ErrorMessage, Loading } from '../../shared/components/Status'
+import { useApi } from '../../shared/hooks/useApi'
+import { formatDate, formatMoney } from '../../shared/lib/format'
+import { PageHeader } from '../components/PageHeader'
+
+const STATUS = { paid: 'Paid', confirmed: 'Awaiting payment', cancelled: 'Cancelled' }
+
+export function AttendeesPage() {
+  const { id = '' } = useParams()
+  const { data, error, loading } = useApi(async () => {
+    const [events, bookings] = await Promise.all([listAllEvents(), listAllBookings(id)])
+    return { event: events.find((e) => e.id === id), bookings }
+  }, [id])
+
+  const event = data?.event
+
+  return (
+    <>
+      <p className="mb-3">
+        <Link to="/admin/payments" className="link">
+          All payments
+        </Link>
+      </p>
+      <PageHeader
+        title={event?.title ?? 'Attendees'}
+        description={event && `${formatDate(event.date)} · ${event.ticketsBooked} coming of ${event.capacity}`}
+      />
+      <ErrorMessage message={error ?? (data && !event ? 'Event not found' : null)} />
+      {loading && <Loading />}
+      {data && event && data.bookings.length === 0 && <p className="text-zinc-600">Nobody has booked yet.</p>}
+      {data && data.bookings.length > 0 && (
+        <div className="card overflow-x-auto p-0" tabIndex={0} role="region" aria-label="Attendee list">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-zinc-200 text-zinc-600">
+              <tr>
+                {['Name', 'Tickets', 'Amount', 'Status'].map((h) => (
+                  <th key={h} scope="col" className="px-4 py-3 font-medium">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200">
+              {data.bookings.map((b) => (
+                <tr key={b.id}>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    {b.userName}
+                    <span className="block font-normal text-zinc-600">{b.userEmail}</span>
+                  </th>
+                  <td className="px-4 py-3 tabular-nums">{b.quantity}</td>
+                  <td className="px-4 py-3 tabular-nums">{formatMoney(b.totalPrice)}</td>
+                  <td className="px-4 py-3">{STATUS[b.status]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}

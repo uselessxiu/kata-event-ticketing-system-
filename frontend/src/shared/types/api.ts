@@ -14,6 +14,8 @@ export interface AuthResponse {
   token: string
 }
 
+export type EventStatus = 'draft' | 'published' | 'cancelled'
+
 export interface EventItem {
   id: string
   title: string
@@ -23,6 +25,7 @@ export interface EventItem {
   date: string // ISO 8601
   price: number
   capacity: number
+  status: EventStatus
   createdBy: string
   createdAt: string
 }
@@ -60,4 +63,49 @@ export interface Payment {
   status: 'succeeded' | 'refunded'
   createdAt: string
   refundedAt?: string
+}
+
+export interface EventInput {
+  title: string
+  description: string
+  category: string
+  location: string
+  date: string
+  price: number
+  capacity: number
+}
+
+export interface AdminEvent extends EventItem {
+  ticketsBooked: number
+  ticketsPaid: number
+  revenue: number
+}
+
+export interface AdminBooking extends Booking {
+  userName: string
+  userEmail: string
+  eventTitle: string
+}
+
+export interface PlatformStats {
+  events: Record<EventStatus, number>
+  ticketsBooked: number
+  ticketsPaid: number
+  revenue: number
+  refunded: number
+}
+
+export interface CancellationSummary {
+  cancelled: number
+  refunded: number
+  failed: number
+}
+
+export interface Refund {
+  id: string
+  bookingId: string
+  userId: string
+  amount: number
+  reason?: string
+  createdAt: string
 }

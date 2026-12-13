@@ -57,7 +57,7 @@ export function AppShell({ brand, home, nav, guestActions }: Props) {
               guestActions
             )}
           </div>
-          <nav aria-label="Main" className="flex w-full gap-1 sm:w-auto">
+          <nav aria-label="Main" className="flex w-full flex-wrap gap-1 sm:w-auto">
             {nav.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
                 {item.label}

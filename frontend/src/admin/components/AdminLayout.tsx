@@ -11,7 +11,10 @@ export function AdminLayout() {
         </>
       }
       nav={[
-        { to: '/admin', label: 'Dashboard', end: true },
+        { to: '/admin', label: 'Overview', end: true },
+        { to: '/admin/events', label: 'Events' },
+        { to: '/admin/payments', label: 'Payments' },
+        { to: '/admin/refunds', label: 'Refunds' },
         { to: '/', label: 'View site', end: true },
       ]}
     />

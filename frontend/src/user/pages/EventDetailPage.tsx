@@ -55,7 +55,11 @@ export function EventDetailPage() {
         {event.description && <p className="mt-4 max-w-[70ch]">{event.description}</p>}
         <p className="mt-4 font-medium tabular-nums">{formatPrice(event.price)} per ticket</p>
 
-        {isAuthenticated ? (
+        {event.status === 'cancelled' ? (
+          <p className="mt-6 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+            This event has been cancelled. Tickets are no longer available.
+          </p>
+        ) : isAuthenticated ? (
           <form className="mt-6 grid max-w-xs gap-3" onSubmit={book} noValidate>
             <TextField
               label="Tickets"

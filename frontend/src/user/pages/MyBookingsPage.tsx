@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelBooking, listMyBookings } from '../../shared/api/bookings'
-import { listEvents } from '../../shared/api/events'
+import { getEvent } from '../../shared/api/events'
 import { payForBooking } from '../../shared/api/payments'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useApi } from '../../shared/hooks/useApi'
@@ -27,8 +27,11 @@ export function MyBookingsPage() {
   const { data, error, loading, reload } = useApi(
     // Bookings only carry an event id, so fetch events too and join them here.
     async () => {
-      const [bookings, events] = await Promise.all([listMyBookings(), listEvents()])
-      return { bookings, eventsById: new Map(events.map((e) => [e.id, e])) }
+      const bookings = await listMyBookings()
+      // Fetched one by one because cancelled events are no longer in the public list.
+      const ids = [...new Set(bookings.map((b) => b.eventId))]
+      const events = await Promise.all(ids.map((id) => getEvent(id).catch(() => null)))
+      return { bookings, eventsById: new Map(events.flatMap((e) => (e ? [[e.id, e] as const] : []))) }
     },
     [],
   )
@@ -85,6 +88,7 @@ export function MyBookingsPage() {
                   {event && (
                     <p className="mt-1 text-sm text-zinc-600">
                       {formatDate(event.date)} · {event.location}
+                      {event.status === 'cancelled' && ' · Event cancelled'}
                     </p>
                   )}
                   <p className="mt-1 text-sm tabular-nums">
