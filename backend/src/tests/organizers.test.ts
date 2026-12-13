@@ -66,3 +66,34 @@ describe('account ID', () => {
   });
 
 });
+
+describe('choosing the account type at login', () => {
+  const login = (email: string, accountType: unknown, password = PASSWORD) =>
+    anonymous('/api/auth/login', { email, password, accountType });
+
+  it.each(['customer', 'organizer'] as const)('lets a %s in with the matching choice', async (role) => {
+    const { email } = await signUp(role);
+    expect((await login(email, role)).status).toBe(200);
+  });
+
+  it('refuses the other choice and says which one to use', async () => {
+    const organizer = await signUp('organizer');
+    const customer = await signUp('customer');
+
+    const asUser = await login(organizer.email, 'customer');
+    expect(asUser.status).toBe(403);
+    expect(asUser.body.message).toMatch(/organizer account/i);
+    expect(asUser.body).not.toHaveProperty('token');
+    expect((await login(customer.email, 'organizer')).status).toBe(403);
+  });
+
+  it('does not reveal the account type without the right password', async () => {
+    const { email } = await signUp('organizer');
+    expect((await login(email, 'customer', 'wrong-password')).status).toBe(401);
+  });
+
+  it('rejects an unknown account type', async () => {
+    const { email } = await signUp('customer');
+    expect((await login(email, 'superuser')).status).toBe(400);
+  });
+});
