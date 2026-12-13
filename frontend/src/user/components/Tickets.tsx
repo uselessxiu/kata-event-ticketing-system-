@@ -6,12 +6,12 @@ import { useApi } from '../../shared/hooks/useApi'
 import { formatDate } from '../../shared/lib/format'
 import type { Ticket } from '../../shared/types/api'
 
-/** The QR code opens the admin check-in page, so any phone camera can be used at the door. */
+/** The QR code opens the check-in page, so any phone camera can be used at the door. */
 function QrCode({ code }: { code: string }) {
   const [src, setSrc] = useState<string | null>(null)
 
   useEffect(() => {
-    QRCode.toDataURL(`${window.location.origin}/admin/check-in?code=${code}`, { margin: 1, width: 320 })
+    QRCode.toDataURL(`${window.location.origin}/check-in?code=${code}`, { margin: 1, width: 320 })
       .then(setSrc)
       .catch(() => setSrc(null)) // the written ID below still works
   }, [code])

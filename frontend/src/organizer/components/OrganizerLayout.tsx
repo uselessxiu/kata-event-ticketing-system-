@@ -18,6 +18,7 @@ export function OrganizerLayout() {
       }
       nav={[
         { to: '/organizer', label: 'My events', end: true },
+        { to: '/organizer/check-in', label: 'Check in' },
         { to: '/organizer/account', label: 'Account' },
       ]}
       notice={<VerifyEmailNotice />}

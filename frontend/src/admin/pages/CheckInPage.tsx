@@ -11,7 +11,8 @@ import { PageHeader } from '../components/PageHeader'
 /** Accepts a typed ID, or the whole address that a scanner reads from a ticket's QR code. */
 const readCode = (input: string) => /TKT-[0-9A-Z]{5}-[0-9A-Z]{5}/i.exec(input)?.[0] ?? input.trim()
 
-export function CheckInPage() {
+/** Also the organizer's check-in screen, which is given their own `send`. */
+export function CheckInPage({ send = checkIn }: { send?: typeof checkIn }) {
   const [params] = useSearchParams()
   const action = useAction()
   const [code, setCode] = useState(params.get('code') ?? '')
@@ -21,7 +22,7 @@ export function CheckInPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setAdmitted(null)
-    if (await action.run('check-in', async () => setAdmitted(await checkIn(readCode(code))))) setCode('')
+    if (await action.run('check-in', async () => setAdmitted(await send(readCode(code))))) setCode('')
     // Ready for the next ticket.
     input.current?.querySelector('input')?.focus()
   }
