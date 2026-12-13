@@ -1,3 +1,7 @@
+import { eq, SQL } from 'drizzle-orm';
+import { db } from '../db';
+import { users } from '../db/schema';
+
 export type UserRole = 'customer' | 'organizer' | 'admin';
 
 export interface User {
@@ -9,21 +13,25 @@ export interface User {
   createdAt: Date;
 }
 
-// In-memory store until the PostgreSQL data layer is added; keep access behind these functions
-// so swapping in a real repository only touches this file.
-const users = new Map<string, User>();
+const findOne = (condition: SQL): User | undefined => {
+  const row = db.select().from(users).where(condition).get();
+  return row && { ...row, createdAt: new Date(row.createdAt) };
+};
 
-export const findUserByEmail = (email: string): User | undefined => users.get(email.toLowerCase());
+const toRow = (user: User) => ({ ...user, email: user.email.toLowerCase(), createdAt: user.createdAt.toISOString() });
 
+export const findUserByEmail = (email: string): User | undefined => findOne(eq(users.email, email.toLowerCase()));
+
+/** Throws if the email is already taken. */
 export const createUser = (user: User): User => {
-  users.set(user.email.toLowerCase(), user);
+  db.insert(users).values(toRow(user)).run();
   return user;
 };
 
-export const findUserById = (id: string): User | undefined => [...users.values()].find((u) => u.id === id);
+export const findUserById = (id: string): User | undefined => findOne(eq(users.id, id));
 
-/** Saves changes to an existing user (keyed by email, which does not change). */
+/** Saves changes to an existing user. */
 export const updateUser = (user: User): User => {
-  users.set(user.email.toLowerCase(), user);
+  db.update(users).set(toRow(user)).where(eq(users.id, user.id)).run();
   return user;
 };

@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { desc, eq, sql, SQL } from 'drizzle-orm';
+import { db } from '../db';
+import { withoutNulls } from '../db/rows';
+import { refunds } from '../db/schema';
 
 export type RefundStatus = 'succeeded';
 
@@ -16,28 +20,35 @@ export interface Refund {
 
 export type NewRefund = Omit<Refund, 'id' | 'createdAt'>;
 
-// In-memory store until the PostgreSQL data layer is added. Only successful refunds are stored.
-// Map insertion order is used for "newest first" because timestamps can collide within a millisecond.
-const refunds = new Map<string, Refund>();
+// Only successful refunds are stored.
+const toRefund = (row: typeof refunds.$inferSelect) => withoutNulls<Refund>(row);
+const NEWEST_FIRST = desc(sql`rowid`); // insertion order: timestamps can collide
+
+const findOne = (condition: SQL): Refund | undefined => {
+  const row = db.select().from(refunds).where(condition).get();
+  return row && toRefund(row);
+};
 
 export const resetRefunds = (): void => {
-  refunds.clear();
+  db.delete(refunds).run();
 };
 
 export const createRefund = (input: NewRefund): Refund => {
-  const refund: Refund = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
-  refunds.set(refund.id, refund);
-  return refund;
+  const id = randomUUID();
+  db.insert(refunds)
+    .values({ ...input, id, createdAt: new Date().toISOString() })
+    .run();
+  return findRefundById(id)!;
 };
 
-export const findRefundById = (id: string): Refund | undefined => refunds.get(id);
+export const findRefundById = (id: string): Refund | undefined => findOne(eq(refunds.id, id));
 
 export const findRefundByBookingId = (bookingId: string): Refund | undefined =>
-  [...refunds.values()].find((r) => r.bookingId === bookingId);
+  findOne(eq(refunds.bookingId, bookingId));
 
 /** Every refund, most recent first. */
-export const listRefunds = (): Refund[] => [...refunds.values()].reverse();
+export const listRefunds = (): Refund[] => db.select().from(refunds).orderBy(NEWEST_FIRST).all().map(toRefund);
 
 /** One customer's refunds, most recent first. */
 export const listRefundsByUser = (userId: string): Refund[] =>
-  [...refunds.values()].filter((r) => r.userId === userId).reverse();
+  db.select().from(refunds).where(eq(refunds.userId, userId)).orderBy(NEWEST_FIRST).all().map(toRefund);

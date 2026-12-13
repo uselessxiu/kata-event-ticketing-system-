@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { db } from '../db';
+import { withoutNulls } from '../db/rows';
+import { bookings } from '../db/schema';
 
 export type BookingStatus = 'confirmed' | 'paid' | 'cancelled';
 
@@ -15,12 +19,11 @@ export interface Booking {
 
 export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status' | 'cancelledAt'>;
 
-// In-memory store until the PostgreSQL data layer is added. A Map keeps insertion order,
-// which is what "newest first" relies on (timestamps can collide within the same millisecond).
-const bookings = new Map<string, Booking>();
+const toBooking = (row: typeof bookings.$inferSelect) => withoutNulls<Booking>(row);
+const NEWEST_FIRST = desc(sql`rowid`); // insertion order: timestamps can collide
 
 export const resetBookings = (): void => {
-  bookings.clear();
+  db.delete(bookings).run();
 };
 
 export const createBooking = (input: NewBooking): Booking => {
@@ -30,37 +33,40 @@ export const createBooking = (input: NewBooking): Booking => {
     status: 'confirmed',
     createdAt: new Date().toISOString(),
   };
-  bookings.set(booking.id, booking);
+  db.insert(bookings).values(booking).run();
   return booking;
 };
 
-export const findBookingById = (id: string): Booking | undefined => bookings.get(id);
+export const findBookingById = (id: string): Booking | undefined => {
+  const row = db.select().from(bookings).where(eq(bookings.id, id)).get();
+  return row && toBooking(row);
+};
 
 /** A user's bookings, most recent first. */
 export const listBookingsByUser = (userId: string): Booking[] =>
-  [...bookings.values()].filter((b) => b.userId === userId).reverse();
+  db.select().from(bookings).where(eq(bookings.userId, userId)).orderBy(NEWEST_FIRST).all().map(toBooking);
 
 /** Tickets currently held for an event. Cancelled bookings no longer count, which frees their seats. */
 export const countBookedTickets = (eventId: string): number =>
-  [...bookings.values()]
-    .filter((b) => b.eventId === eventId && b.status !== 'cancelled')
-    .reduce((sum, b) => sum + b.quantity, 0);
+  db
+    .select({ total: sql<number>`coalesce(sum(${bookings.quantity}), 0)` })
+    .from(bookings)
+    .where(and(eq(bookings.eventId, eventId), ne(bookings.status, 'cancelled')))
+    .get()!.total;
 
 export const markBookingPaid = (id: string): Booking | undefined => {
-  const booking = bookings.get(id);
-  if (!booking) return undefined;
-  const paid: Booking = { ...booking, status: 'paid' };
-  bookings.set(id, paid);
-  return paid;
+  db.update(bookings).set({ status: 'paid' }).where(eq(bookings.id, id)).run();
+  return findBookingById(id);
 };
 
 export const markBookingCancelled = (id: string): Booking | undefined => {
-  const booking = bookings.get(id);
-  if (!booking) return undefined;
-  const cancelled: Booking = { ...booking, status: 'cancelled', cancelledAt: new Date().toISOString() };
-  bookings.set(id, cancelled);
-  return cancelled;
+  db.update(bookings)
+    .set({ status: 'cancelled', cancelledAt: new Date().toISOString() })
+    .where(eq(bookings.id, id))
+    .run();
+  return findBookingById(id);
 };
 
 /** Every booking, most recent first. For admin use. */
-export const listAllBookings = (): Booking[] => [...bookings.values()].reverse();
+export const listAllBookings = (): Booking[] =>
+  db.select().from(bookings).orderBy(NEWEST_FIRST).all().map(toBooking);

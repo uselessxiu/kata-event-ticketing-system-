@@ -1,1 +1,6 @@
 .DS_Store
+# SQLite data (customer records): never commit
+backend/data/
+*.db
+*.db-wal
+*.db-shm

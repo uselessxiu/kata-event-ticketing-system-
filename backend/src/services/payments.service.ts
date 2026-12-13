@@ -1,3 +1,4 @@
+import { transaction } from '../db';
 import { AppError } from '../errors/AppError';
 import { razorpayEnabled } from '../config/razorpay';
 import { Booking, markBookingPaid } from '../models/booking.model';
@@ -43,16 +44,18 @@ export const createPayment = async ({ userId, bookingId, method, token }: Create
     const result = await gateway.charge({ amount: booking.totalPrice, currency: 'INR', token });
     if (!result.ok) throw new AppError('Payment was declined', 402);
 
-    const payment = paymentModel.createPayment({
-      bookingId,
-      userId,
-      amount: booking.totalPrice,
-      currency: 'INR',
-      method,
-      status: 'succeeded',
+    return transaction(() => {
+      const payment = paymentModel.createPayment({
+        bookingId,
+        userId,
+        amount: booking.totalPrice,
+        currency: 'INR',
+        method,
+        status: 'succeeded',
+      });
+      markBookingPaid(bookingId);
+      return payment;
     });
-    markBookingPaid(bookingId);
-    return payment;
   } finally {
     unlock(bookingId);
   }

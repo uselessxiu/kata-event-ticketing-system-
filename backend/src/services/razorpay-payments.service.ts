@@ -1,4 +1,5 @@
 import { razorpayConfig } from '../config/razorpay';
+import { transaction } from '../db';
 import { AppError } from '../errors/AppError';
 import { findBookingById, markBookingPaid } from '../models/booking.model';
 import * as paymentModel from '../models/payment.model';
@@ -64,20 +65,24 @@ const settle = async (order: RazorpayOrder, providerPaymentId: string): Promise<
       // Cancelled, already paid or too late while the customer was paying.
       await razorpay.refundPayment(providerPaymentId, order.amount);
       order.returned.push(providerPaymentId);
+      orderModel.saveOrder(order);
       throw rejected;
     }
 
-    const payment = paymentModel.createPayment({
-      bookingId: booking.id,
-      userId: order.userId,
-      amount: order.amount / 100,
-      currency: 'INR',
-      method: toMethod(remote.method),
-      providerPaymentId,
-      status: 'succeeded',
+    // Recorded together: never a payment without a paid booking.
+    return transaction(() => {
+      const payment = paymentModel.createPayment({
+        bookingId: booking.id,
+        userId: order.userId,
+        amount: order.amount / 100,
+        currency: 'INR',
+        method: toMethod(remote.method),
+        providerPaymentId,
+        status: 'succeeded',
+      });
+      markBookingPaid(booking.id);
+      return payment;
     });
-    markBookingPaid(booking.id);
-    return payment;
   } finally {
     unlock(order.bookingId);
   }
@@ -111,6 +116,6 @@ export const handleCapturedPayment = async (orderId: string, paymentId: string):
     await settle(order, paymentId);
   } catch (err) {
     // A refunded late payment is dealt with. Anything else is reported so Razorpay retries.
-    if (!order.returned.includes(paymentId)) throw err;
+    if (!orderModel.findOrder(orderId)!.returned.includes(paymentId)) throw err;
   }
 };

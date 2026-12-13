@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { withoutNulls } from '../db/rows';
+import { events } from '../db/schema';
 
 export type EventStatus = 'draft' | 'published' | 'cancelled';
 
@@ -28,39 +32,51 @@ export interface EventFilters {
   maxPrice?: number;
 }
 
-// In-memory store until the PostgreSQL data layer is added; keep access behind these functions
-// so a repository can replace this file without touching callers.
-const events = new Map<string, Event>();
+const toEvent = (row: typeof events.$inferSelect) => withoutNulls<Event>(row);
 
 export const resetEvents = (): void => {
-  events.clear();
+  db.delete(events).run();
+};
+
+export const findEventById = (id: string): Event | undefined => {
+  const row = db.select().from(events).where(eq(events.id, id)).get();
+  return row && toEvent(row);
 };
 
 export const createEvent = (input: NewEvent): Event => {
-  const event: Event = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
-  events.set(event.id, event);
-  return event;
+  const id = randomUUID();
+  db.insert(events)
+    .values({ ...input, id, createdAt: new Date().toISOString() })
+    .run();
+  return findEventById(id)!;
 };
-
-export const findEventById = (id: string): Event | undefined => events.get(id);
 
 const sameText = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
 
 /** Every event, whatever its status, soonest first. For admin use. */
-export const listAllEvents = (): Event[] => [...events.values()].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+export const listAllEvents = (): Event[] =>
+  db
+    .select()
+    .from(events)
+    .all()
+    .map(toEvent)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 
 export const updateEvent = (id: string, changes: Partial<NewEvent>): Event | undefined => {
-  const event = events.get(id);
-  if (!event) return undefined;
-  const updated: Event = { ...event, ...changes };
-  events.set(id, updated);
-  return updated;
+  // A key that is present but undefined clears the field; Drizzle would otherwise skip it.
+  const values = Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, value ?? null]));
+  if (Object.keys(values).length > 0) db.update(events).set(values).where(eq(events.id, id)).run();
+  return findEventById(id);
 };
 
 /** The public listing: published events only. */
 export const listEvents = (filters: EventFilters = {}): Event[] =>
-  [...events.values()]
-    .filter((e) => e.status === 'published')
+  db
+    .select()
+    .from(events)
+    .where(eq(events.status, 'published'))
+    .all()
+    .map(toEvent)
     .filter((e) => {
       const time = Date.parse(e.date);
       return (

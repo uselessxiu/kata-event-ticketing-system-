@@ -99,6 +99,22 @@ describe('SQLite persistence', () => {
     second.db.closeDatabase();
   });
 
+  it('clears an optional field when asked to', () => {
+    const { events, db } = boot(file);
+    const event = events.createEvent({
+      title: 'Rock Night',
+      description: 'Loud',
+      location: 'Pune',
+      date: '2030-01-01T10:00:00.000Z',
+      price: 0,
+      capacity: 10,
+      status: 'published',
+      createdBy: 'admin',
+    });
+    expect(events.updateEvent(event.id, { description: undefined })).not.toHaveProperty('description');
+    db.closeDatabase();
+  });
+
   it('refuses a second account with the same email', () => {
     const { users, db } = boot(file);
     users.createUser(newUser());

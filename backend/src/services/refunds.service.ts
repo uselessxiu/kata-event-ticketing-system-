@@ -1,3 +1,4 @@
+import { transaction } from '../db';
 import { AppError } from '../errors/AppError';
 import { findBookingById, markBookingCancelled } from '../models/booking.model';
 import { Payment, findPaymentByBookingId, markPaymentRefunded } from '../models/payment.model';
@@ -20,15 +21,20 @@ export const issueRefund = async (payment: Payment, reason?: string): Promise<Re
   });
   if (!result.ok) throw new AppError('Refund could not be processed', 502);
 
-  markPaymentRefunded(payment.id);
-  return refundModel.createRefund({
-    paymentId: payment.id,
-    bookingId: payment.bookingId,
-    userId: payment.userId,
-    amount: payment.amount,
-    currency: payment.currency,
-    reason,
-    status: 'succeeded',
+  // The money is back, so record it all at once: refund, payment and the freed booking.
+  return transaction(() => {
+    markPaymentRefunded(payment.id);
+    const refund = refundModel.createRefund({
+      paymentId: payment.id,
+      bookingId: payment.bookingId,
+      userId: payment.userId,
+      amount: payment.amount,
+      currency: payment.currency,
+      reason,
+      status: 'succeeded',
+    });
+    markBookingCancelled(payment.bookingId);
+    return refund;
   });
 };
 
@@ -50,9 +56,7 @@ export const refundBooking = async (bookingId: string, reason?: string): Promise
     const payment = findPaymentByBookingId(bookingId);
     if (!payment || payment.status !== 'succeeded') throw new AppError('No payment available to refund', 409);
 
-    const refund = await issueRefund(payment, reason);
-    markBookingCancelled(bookingId);
-    return refund;
+    return await issueRefund(payment, reason);
   } finally {
     unlock(bookingId);
   }

@@ -73,7 +73,9 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
         await issueRefund(payment, 'Booking cancelled by customer');
       }
     }
-    return bookingModel.markBookingCancelled(id)!;
+    // A refunded booking was already cancelled along with the refund.
+    const current = bookingModel.findBookingById(id)!;
+    return current.status === 'cancelled' ? current : bookingModel.markBookingCancelled(id)!;
   } finally {
     unlock(id);
   }

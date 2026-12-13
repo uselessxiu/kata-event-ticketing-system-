@@ -30,6 +30,8 @@ const toPublicUser = ({ id, name, email, role }: User): PublicUser => ({ id, nam
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
   const email = input.email.trim().toLowerCase();
 
+  // Hashed first: the check and the insert must have no `await` between them.
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   if (findUserByEmail(email)) {
     throw new AppError('Email is already registered', 409);
   }
@@ -38,7 +40,7 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
     id: randomUUID(),
     name: input.name.trim(),
     email,
-    passwordHash: await bcrypt.hash(input.password, BCRYPT_ROUNDS),
+    passwordHash,
     role: input.role,
     createdAt: new Date(),
   });

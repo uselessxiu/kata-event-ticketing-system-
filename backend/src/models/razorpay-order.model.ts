@@ -1,3 +1,7 @@
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { razorpayOrders } from '../db/schema';
+
 /** A Razorpay order we created, remembered so a payment can only settle the booking it was made for. */
 export interface RazorpayOrder {
   orderId: string;
@@ -8,19 +12,21 @@ export interface RazorpayOrder {
   returned: string[];
 }
 
-// In-memory until the data layer is added.
-const orders = new Map<string, RazorpayOrder>();
-
 export const resetRazorpayOrders = (): void => {
-  orders.clear();
+  db.delete(razorpayOrders).run();
 };
 
+/** Inserts the order, or saves changes to it. */
 export const saveOrder = (order: RazorpayOrder): RazorpayOrder => {
-  orders.set(order.orderId, order);
+  db.insert(razorpayOrders)
+    .values(order)
+    .onConflictDoUpdate({ target: razorpayOrders.orderId, set: { returned: order.returned } })
+    .run();
   return order;
 };
 
-export const findOrder = (orderId: string): RazorpayOrder | undefined => orders.get(orderId);
+export const findOrder = (orderId: string): RazorpayOrder | undefined =>
+  db.select().from(razorpayOrders).where(eq(razorpayOrders.orderId, orderId)).get();
 
 export const findOrderByBookingId = (bookingId: string): RazorpayOrder | undefined =>
-  [...orders.values()].find((o) => o.bookingId === bookingId);
+  db.select().from(razorpayOrders).where(eq(razorpayOrders.bookingId, bookingId)).get();

@@ -30,9 +30,10 @@ const cancelEventBookings = async (eventId: string): Promise<CancellationSummary
       const payment = booking.status === 'paid' ? findPaymentByBookingId(id) : undefined;
       if (payment?.status === 'succeeded') {
         await issueRefund(payment, 'Event cancelled');
-        summary.refunded += 1;
+        summary.refunded += 1; // refunding also cancels the booking
+      } else {
+        bookingModel.markBookingCancelled(id);
       }
-      bookingModel.markBookingCancelled(id);
       summary.cancelled += 1;
     } catch (err) {
       console.error(`Could not cancel booking ${id}`, err);

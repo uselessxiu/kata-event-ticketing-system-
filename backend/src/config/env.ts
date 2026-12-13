@@ -23,9 +23,19 @@ const resolveJwtSecret = (): string => {
   return secret || 'dev-only-insecure-secret';
 };
 
+/** Where the SQLite file lives. Accepts a path, "file:path" or ":memory:". */
+const resolveDatabaseFile = (): string => {
+  const value = process.env.DATABASE_URL || 'data/event-ticketing.db';
+  if (/^[a-z]{2,}:\/\//i.test(value)) {
+    throw new Error('DATABASE_URL must be a SQLite file path such as data/event-ticketing.db');
+  }
+  return value.replace(/^file:/, '');
+};
+
 export const env = {
   nodeEnv,
   port: parsePort(process.env.PORT),
+  databaseFile: resolveDatabaseFile(),
   jwtSecret: resolveJwtSecret(),
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
