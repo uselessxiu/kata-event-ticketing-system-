@@ -12,7 +12,7 @@ const book = async (quantity = 2, event: object = {}) => {
 };
 const pay = (bookingId: string) =>
   alice.post('/api/payments', { bookingId, method: 'card', token: 'tok_visa' });
-const tickets = async (bookingId: string): Promise<{ code: string; checkedInAt?: string }[]> =>
+const tickets = async (bookingId: string): Promise<{ code: string; seats: number; checkedInAt?: string }[]> =>
   (await alice.get(`/api/bookings/${bookingId}/tickets`)).body;
 const checkIn = (code: string, eventId?: string) => admin.post('/api/admin/check-in', { code, eventId });
 const paidBooking = async () => {
@@ -22,11 +22,11 @@ const paidBooking = async () => {
 };
 
 describe('tickets', () => {
-  it('are one per seat, each with its own ID, once paid', async () => {
-    const { codes } = await paidBooking();
-    expect(codes).toHaveLength(2);
-    expect(new Set(codes).size).toBe(2);
-    codes.forEach((code) => expect(code).toMatch(/^TKT-[0-9A-Z]{5}-[0-9A-Z]{5}$/));
+  it('are a single code covering every seat of the booking, once paid', async () => {
+    const { id, codes } = await paidBooking();
+    expect(codes).toHaveLength(1);
+    expect(codes[0]).toMatch(/^TKT-[0-9A-Z]{5}-[0-9A-Z]{5}$/);
+    expect((await tickets(id))[0].seats).toBe(2);
   });
 
   it('stay the same each time they are shown', async () => {
@@ -51,16 +51,22 @@ describe('tickets', () => {
 });
 
 describe('check-in', () => {
-  it('admits a ticket and says whose it is', async () => {
+  it('admits the whole booking and says whose it is', async () => {
     const { codes, eventId } = await paidBooking();
 
     const res = await checkIn(` ${codes[0].toLowerCase()} `, eventId);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ code: codes[0], eventTitle: 'Rock Night', checkedInAt: expect.any(String) });
+    expect(res.body).toMatchObject({
+      code: codes[0],
+      seats: 2,
+      eventTitle: 'Rock Night',
+      eventNumber: expect.any(Number),
+      checkedInAt: expect.any(String),
+    });
   });
 
-  it('admits each ticket only once', async () => {
+  it('admits a code only once', async () => {
     const { id, codes } = await paidBooking();
     await checkIn(codes[0]);
 
@@ -68,8 +74,15 @@ describe('check-in', () => {
 
     expect(again.status).toBe(409);
     expect(again.body.message).toMatch(/already/i);
-    expect((await checkIn(codes[1])).status).toBe(200);
-    expect((await tickets(id)).every((t) => t.checkedInAt)).toBe(true);
+    expect((await tickets(id))[0].checkedInAt).toEqual(expect.any(String));
+  });
+
+  it('counts every seat of the booking as arrived', async () => {
+    const { codes, eventId } = await paidBooking();
+    await checkIn(codes[0]);
+
+    const bookings = (await admin.get(`/api/admin/bookings?eventId=${eventId}`)).body;
+    expect(bookings[0].checkedIn).toBe(2);
   });
 
   it('rejects an unknown ID', async () => {
@@ -87,7 +100,7 @@ describe('check-in', () => {
     expect((await checkIn(codes[0])).status).toBe(409);
   });
 
-  it('is for admins only', async () => {
+  it('is not open to customers', async () => {
     const { codes } = await paidBooking();
     expect((await alice.post('/api/admin/check-in', { code: codes[0] })).status).toBe(403);
   });
