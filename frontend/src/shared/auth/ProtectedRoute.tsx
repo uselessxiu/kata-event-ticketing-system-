@@ -27,5 +27,8 @@ export function GuestRoute() {
   const { user } = useAuth()
   const from = (useLocation().state as { from?: string } | null)?.from
   const home = user?.role === 'admin' ? '/admin' : user?.role === 'organizer' ? '/organizer' : '/'
-  return user ? <Navigate to={from ?? home} replace /> : <Outlet />
+  if (!user) return <Outlet />
+  // A new account confirms its email first, then carries on to where it was going.
+  if (user.emailVerified === false) return <Navigate to="/verify-email" replace state={{ from: from ?? home }} />
+  return <Navigate to={from ?? home} replace />
 }

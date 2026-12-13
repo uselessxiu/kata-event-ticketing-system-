@@ -20,6 +20,6 @@ export const forgotPassword = (email: string) =>
 export const resetPassword = (token: string, password: string) =>
   request<{ message: string }>('/auth/reset-password', { method: 'POST', body: { token, password } })
 
-export const verifyEmail = (token: string) => request<User>('/auth/verify-email', { method: 'POST', body: { token } })
+export const verifyEmail = (code: string) => request<User>('/auth/verify-email', { method: 'POST', body: { code } })
 
 export const resendVerification = () => request<{ message: string }>('/auth/resend-verification', { method: 'POST' })

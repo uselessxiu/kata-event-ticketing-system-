@@ -24,15 +24,18 @@ export const userRoutes = (
       <Route path="events/:id" element={<EventDetailPage />} />
     </Route>
 
-    {/* Opened from links in emails, logged in or not */}
+    {/* Reached from the password reset email, logged in or not */}
     <Route path="forgot-password" element={<ForgotPasswordPage />} />
     <Route path="reset-password" element={<ResetPasswordPage />} />
-    <Route path="verify-email" element={<VerifyEmailPage />} />
 
     {/* Only for logged-out visitors. Admins use the same login page. */}
     <Route element={<GuestRoute />}>
       <Route path="login" element={<LoginPage />} />
       <Route path="register" element={<RegisterPage />} />
+    </Route>
+
+    <Route element={<ProtectedRoute />}>
+      <Route path="verify-email" element={<VerifyEmailPage />} />
     </Route>
 
     {/* Requires login */}
