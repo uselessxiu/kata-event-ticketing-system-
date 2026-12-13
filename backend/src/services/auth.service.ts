@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
-import { createUser, findUserByEmail, User, UserRole } from '../models/user.model';
+import { createUser, findUserByEmail, findUserById, updateUser, User, UserRole } from '../models/user.model';
 
 export interface RegisterInput {
   name: string;
@@ -88,4 +88,31 @@ export const seedAdmin = async (email: string | undefined, password: string | un
     role: 'admin',
     createdAt: new Date(),
   });
+};
+
+const requireUser = (id: string): User => {
+  const user = findUserById(id);
+  if (!user) throw new AppError('Account not found', 404);
+  return user;
+};
+
+export const getProfile = (id: string): PublicUser => toPublicUser(requireUser(id));
+
+/** Updates the name and/or password. Email and role are deliberately not changeable here. */
+export const updateProfile = async (
+  id: string,
+  changes: { name?: string; currentPassword?: string; newPassword?: string },
+): Promise<PublicUser> => {
+  const user = requireUser(id);
+  let { passwordHash } = user;
+
+  if (changes.newPassword !== undefined) {
+    // 400 rather than 401: a typo here must not look like an expired session.
+    if (!(await bcrypt.compare(changes.currentPassword ?? '', passwordHash))) {
+      throw new AppError('Current password is incorrect', 400);
+    }
+    passwordHash = await bcrypt.hash(changes.newPassword, BCRYPT_ROUNDS);
+  }
+
+  return toPublicUser(updateUser({ ...user, name: changes.name ?? user.name, passwordHash }));
 };

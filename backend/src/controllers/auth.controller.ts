@@ -48,11 +48,29 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
   }
 };
 
-// TDD scaffold: not implemented yet.
-export const getProfile = (_req: Request, _res: Response, next: NextFunction): void => {
-  next(new AppError('Not implemented: getProfile', 501));
+export const getProfile = (req: Request, res: Response, next: NextFunction): void => {
+  try {
+    res.status(200).json(authService.getProfile(req.user!.id));
+  } catch (err) {
+    next(err);
+  }
 };
 
-export const updateProfile = (_req: Request, _res: Response, next: NextFunction): void => {
-  next(new AppError('Not implemented: updateProfile', 501));
+export const updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { name, currentPassword, newPassword } = req.body ?? {};
+
+    if (name === undefined && newPassword === undefined) throw new AppError('No changes were provided', 400);
+    if (name !== undefined && !isNonEmptyString(name)) throw new AppError('Name is required', 400);
+    if (newPassword !== undefined) {
+      if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+        throw new AppError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 400);
+      }
+      if (typeof currentPassword !== 'string') throw new AppError('Current password is required', 400);
+    }
+
+    res.status(200).json(await authService.updateProfile(req.user!.id, { name: name?.trim(), currentPassword, newPassword }));
+  } catch (err) {
+    next(err);
+  }
 };

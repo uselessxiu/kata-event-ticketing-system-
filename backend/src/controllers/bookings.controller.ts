@@ -29,7 +29,7 @@ export const createBooking = (req: Request, res: Response, next: NextFunction): 
 
 export const listMyBookings = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    res.status(200).json(bookingsService.listUserBookings(req.user!.id));
+    res.status(200).json(bookingsService.listUserBookings(req.user!.id).map(bookingsService.describeBooking));
   } catch (err) {
     next(err);
   }
@@ -37,7 +37,7 @@ export const listMyBookings = (req: Request, res: Response, next: NextFunction):
 
 export const getBookingById = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    res.status(200).json(bookingsService.getUserBooking(requireId(req), req.user!.id));
+    res.status(200).json(bookingsService.describeBooking(bookingsService.getUserBooking(requireId(req), req.user!.id)));
   } catch (err) {
     next(err);
   }
@@ -45,7 +45,7 @@ export const getBookingById = (req: Request, res: Response, next: NextFunction):
 
 export const cancelBooking = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    res.status(200).json(await bookingsService.cancelBooking(requireId(req), req.user!.id));
+    res.status(200).json(bookingsService.describeBooking(await bookingsService.cancelBooking(requireId(req), req.user!.id)));
   } catch (err) {
     next(err);
   }

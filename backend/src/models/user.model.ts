@@ -21,3 +21,9 @@ export const createUser = (user: User): User => {
 };
 
 export const findUserById = (id: string): User | undefined => [...users.values()].find((u) => u.id === id);
+
+/** Saves changes to an existing user (keyed by email, which does not change). */
+export const updateUser = (user: User): User => {
+  users.set(user.email.toLowerCase(), user);
+  return user;
+};

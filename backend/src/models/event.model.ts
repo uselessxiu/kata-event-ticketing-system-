@@ -74,3 +74,5 @@ export const listEvents = (filters: EventFilters = {}): Event[] =>
       );
     })
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+
+export const hasStarted = (event: Event): boolean => Date.parse(event.date) <= Date.now();

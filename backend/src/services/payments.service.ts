@@ -1,5 +1,6 @@
 import { AppError } from '../errors/AppError';
 import { markBookingPaid } from '../models/booking.model';
+import { findEventById, hasStarted } from '../models/event.model';
 import * as paymentModel from '../models/payment.model';
 import { Payment, PaymentMethod } from '../models/payment.model';
 import { getUserBooking } from './bookings.service';
@@ -19,6 +20,8 @@ export const createPayment = async ({ userId, bookingId, method, token }: Create
 
   if (booking.status === 'cancelled') throw new AppError('Booking has been cancelled', 409);
   if (booking.status === 'paid') throw new AppError('Booking has already been paid', 409);
+  const event = findEventById(booking.eventId);
+  if (event && hasStarted(event)) throw new AppError('This event has already started', 409);
 
   // Check and lock happen with no `await` in between. Also blocks paying while a cancel is running.
   if (!tryLock(bookingId)) throw new AppError('Another operation on this booking is in progress', 409);

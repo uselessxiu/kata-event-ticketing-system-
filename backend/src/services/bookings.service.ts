@@ -1,7 +1,8 @@
 import { AppError } from '../errors/AppError';
 import * as bookingModel from '../models/booking.model';
 import { Booking } from '../models/booking.model';
-import { findEventById } from '../models/event.model';
+import { findEventById, hasStarted } from '../models/event.model';
+import { findRefundByBookingId } from '../models/refund.model';
 import { findPaymentByBookingId } from '../models/payment.model';
 import { tryLock, unlock } from './booking-lock';
 import { issueRefund } from './refunds.service';
@@ -24,6 +25,7 @@ export const createBooking = ({ userId, eventId, quantity }: CreateBookingInput)
   // Drafts are not public, so they are reported as missing.
   if (!event || event.status === 'draft') throw new AppError('Event not found', 404);
   if (event.status === 'cancelled') throw new AppError('Event has been cancelled', 409);
+  if (hasStarted(event)) throw new AppError('This event has already started', 409);
 
   const remaining = event.capacity - bookingModel.countBookedTickets(eventId);
   if (remaining <= 0) throw new AppError('Event is sold out', 409);
@@ -56,6 +58,10 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
   const booking = getUserBooking(id, userId);
 
   if (booking.status === 'cancelled') throw new AppError('Booking is already cancelled', 409);
+  const event = findEventById(booking.eventId);
+  if (event && hasStarted(event)) {
+    throw new AppError('Bookings cannot be cancelled once the event has started', 409);
+  }
 
   // Check and lock happen with no `await` in between, so concurrent cancels (or a payment) can't overlap.
   if (!tryLock(id)) throw new AppError('Another operation on this booking is in progress', 409);
@@ -71,4 +77,33 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
   } finally {
     unlock(id);
   }
+};
+
+export type PaymentState = 'unpaid' | 'paid' | 'refunded' | 'refund_pending';
+
+/** A booking as its owner sees it: with the event, where the money is, and what can still be done. */
+export const describeBooking = (booking: Booking) => {
+  const event = findEventById(booking.eventId);
+  const refund = findRefundByBookingId(booking.id);
+
+  let paymentStatus: PaymentState = 'unpaid';
+  if (refund) paymentStatus = 'refunded';
+  // Money was taken for an event that is off, and the automatic refund did not go through.
+  else if (booking.status === 'paid') paymentStatus = event?.status === 'cancelled' ? 'refund_pending' : 'paid';
+
+  return {
+    ...booking,
+    event: event && {
+      id: event.id,
+      title: event.title,
+      location: event.location,
+      date: event.date,
+      status: event.status,
+    },
+    paymentStatus,
+    refund: refund
+      ? { id: refund.id, amount: refund.amount, reason: refund.reason, createdAt: refund.createdAt }
+      : null,
+    canCancel: booking.status !== 'cancelled' && !(event && hasStarted(event)),
+  };
 };

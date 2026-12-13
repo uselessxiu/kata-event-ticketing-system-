@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
+import { countBookedTickets } from '../models/booking.model';
 import * as eventModel from '../models/event.model';
 import * as eventsService from '../services/events.service';
 import { isUuid } from '../utils/validation';
@@ -73,6 +74,11 @@ const parseStatus = <T extends eventModel.EventStatus>(value: unknown, allowed: 
   return value as T;
 };
 
+const withAvailability = (event: eventModel.Event) => ({
+  ...event,
+  ticketsRemaining: Math.max(0, event.capacity - countBookedTickets(event.id)),
+});
+
 export const createEvent = (req: Request, res: Response, next: NextFunction): void => {
   try {
     const body = req.body ?? {};
@@ -123,7 +129,7 @@ export const listEvents = (req: Request, res: Response, next: NextFunction): voi
       throw new AppError('minPrice must not be greater than maxPrice', 400);
     }
 
-    res.status(200).json(eventModel.listEvents(filters));
+    res.status(200).json(eventModel.listEvents(filters).map(withAvailability));
   } catch (err) {
     next(err);
   }
@@ -137,7 +143,7 @@ export const getEventById = (req: Request, res: Response, next: NextFunction): v
     const event = eventModel.findEventById(id);
     if (!event || event.status === 'draft') throw new AppError('Event not found', 404);
 
-    res.status(200).json(event);
+    res.status(200).json(withAvailability(event));
   } catch (err) {
     next(err);
   }
