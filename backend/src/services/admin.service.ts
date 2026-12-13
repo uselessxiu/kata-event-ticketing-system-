@@ -47,6 +47,7 @@ export const bookingsWithDetails = (eventId?: string) =>
         ...booking,
         userName: user?.name ?? 'Unknown',
         userEmail: user?.email ?? '',
+        userAccountId: user?.accountId,
         eventTitle: findEventById(booking.eventId)?.title ?? 'Unknown event',
         checkedIn: countCheckedIn(booking.id),
       };
