@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import * as authController from '../controllers/auth.controller';
-import { authenticate } from '../middleware';
+import { authenticate, limitLogins } from '../middleware';
 
 const authRouter = Router();
 
 authRouter.post('/register', authController.register);
-authRouter.post('/login', authController.login);
+authRouter.post('/login', limitLogins, authController.login);
 authRouter.get('/me', authenticate, authController.getProfile);
 authRouter.patch('/me', authenticate, authController.updateProfile);
 

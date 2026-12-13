@@ -39,6 +39,13 @@ const resolveHoldMinutes = (): number => {
   return minutes;
 };
 
+/** Number of reverse proxies in front of the app, so the visitor's own address is seen. */
+const resolveTrustProxy = (): number => {
+  const hops = Number(process.env.TRUST_PROXY || 0);
+  if (!Number.isInteger(hops) || hops < 0) throw new Error('TRUST_PROXY must be 0 or a number of proxies');
+  return hops;
+};
+
 export const env = {
   nodeEnv,
   port: parsePort(process.env.PORT),
@@ -48,4 +55,5 @@ export const env = {
   adminPassword: process.env.ADMIN_PASSWORD,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
   bookingHoldMinutes: resolveHoldMinutes(),
+  trustProxy: resolveTrustProxy(),
 } as const;
