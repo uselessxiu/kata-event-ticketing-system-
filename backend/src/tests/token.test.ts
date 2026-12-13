@@ -24,6 +24,8 @@ describe('signing', () => {
       expect(payload).toEqual({
         sub: res.body.user.id,
         role: 'customer',
+        ver: 0,
+        jti: expect.any(String),
         iss: 'event-ticketing-api',
         aud: 'event-ticketing-app',
         iat: expect.any(Number),
