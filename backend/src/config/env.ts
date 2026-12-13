@@ -32,6 +32,13 @@ const resolveDatabaseFile = (): string => {
   return value.replace(/^file:/, '');
 };
 
+/** How long an unpaid booking keeps its seats. */
+const resolveHoldMinutes = (): number => {
+  const minutes = Number(process.env.BOOKING_HOLD_MINUTES || 15);
+  if (!(minutes > 0)) throw new Error('BOOKING_HOLD_MINUTES must be a positive number');
+  return minutes;
+};
+
 export const env = {
   nodeEnv,
   port: parsePort(process.env.PORT),
@@ -40,4 +47,5 @@ export const env = {
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
+  bookingHoldMinutes: resolveHoldMinutes(),
 } as const;

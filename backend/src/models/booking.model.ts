@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, lte, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { withoutNulls } from '../db/rows';
 import { bookings } from '../db/schema';
@@ -15,9 +15,10 @@ export interface Booking {
   status: BookingStatus;
   createdAt: string;
   cancelledAt?: string;
+  expired?: boolean; // cancelled because it was not paid in time
 }
 
-export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status' | 'cancelledAt'>;
+export type NewBooking = Omit<Booking, 'id' | 'createdAt' | 'status' | 'cancelledAt' | 'expired'>;
 
 const toBooking = (row: typeof bookings.$inferSelect) => withoutNulls<Booking>(row);
 const NEWEST_FIRST = desc(sql`rowid`); // insertion order: timestamps can collide
@@ -65,6 +66,22 @@ export const markBookingCancelled = (id: string): Booking | undefined => {
     .where(eq(bookings.id, id))
     .run();
   return findBookingById(id);
+};
+
+/** Unpaid bookings made at or before `cutoff`. */
+export const listUnpaidBookingsMadeBy = (cutoff: string): Booking[] =>
+  db
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.status, 'confirmed'), lte(bookings.createdAt, cutoff)))
+    .all()
+    .map(toBooking);
+
+export const markBookingExpired = (id: string): void => {
+  db.update(bookings)
+    .set({ status: 'cancelled', cancelledAt: new Date().toISOString(), expired: true })
+    .where(eq(bookings.id, id))
+    .run();
 };
 
 /** Every booking, most recent first. For admin use. */

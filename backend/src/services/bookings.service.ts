@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
 import * as bookingModel from '../models/booking.model';
 import { Booking } from '../models/booking.model';
@@ -14,6 +15,21 @@ interface CreateBookingInput {
 }
 
 const roundMoney = (amount: number): number => Math.round(amount * 100) / 100;
+
+const holdMs = () => env.bookingHoldMinutes * 60 * 1000;
+
+/**
+ * Cancels unpaid bookings whose time is up, freeing their seats. Run before each API request rather
+ * than on a timer. A booking with a payment in progress is locked and left for next time.
+ */
+export const releaseExpiredHolds = (): void => {
+  const cutoff = new Date(Date.now() - holdMs()).toISOString();
+  for (const { id } of bookingModel.listUnpaidBookingsMadeBy(cutoff)) {
+    if (!tryLock(id)) continue;
+    bookingModel.markBookingExpired(id);
+    unlock(id);
+  }
+};
 
 /**
  * The capacity check and the insert below run synchronously with no `await` between them, so two
@@ -106,6 +122,8 @@ export const describeBooking = (booking: Booking) => {
       status: event.status,
     },
     paymentStatus,
+    payBy:
+      booking.status === 'confirmed' ? new Date(Date.parse(booking.createdAt) + holdMs()).toISOString() : undefined,
     refund: refund
       ? { id: refund.id, amount: refund.amount, reason: refund.reason, createdAt: refund.createdAt }
       : null,
