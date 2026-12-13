@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../app';
 import { resetBookings } from '../models/booking.model';
 import { resetEvents } from '../models/event.model';
+import { findUserByEmail, updateUser } from '../models/user.model';
 import { resetPayments } from '../models/payment.model';
 import { resetRefunds } from '../models/refund.model';
 import { seedAdmin } from '../services/auth.service';
@@ -230,6 +231,8 @@ describe('admin reads', () => {
     const register = await request(app)
       .post('/api/auth/register')
       .send({ name: 'Cara', email: 'cara@example.test', password: 'Password123!' });
+    // Booking needs a confirmed address.
+    updateUser({ ...findUserByEmail('cara@example.test')!, emailVerified: true });
     const first = await api.create();
     const second = await api.create(eventBody({ title: 'Other' }));
     await api.book(first.body.id, 1, register.body.token);

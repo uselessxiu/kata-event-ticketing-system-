@@ -150,7 +150,7 @@ describe('account (/api/auth/me)', () => {
   it('returns the profile without the password hash', async () => {
     const res = await as(token).get('/api/auth/me');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: expect.any(String), name: 'Dana', email, role: 'customer' });
+    expect(res.body).toEqual({ id: expect.any(String), name: 'Dana', email, role: 'customer', emailVerified: false });
   });
 
   it('changes the name', async () => {
