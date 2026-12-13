@@ -65,3 +65,8 @@ export const login = async (emailInput: string, password: string): Promise<AuthR
 
   return { user: toPublicUser(user), token: signToken(user) };
 };
+
+// TDD scaffold: not implemented yet.
+export const seedAdmin = async (_email: string | undefined, _password: string | undefined): Promise<void> => {
+  throw new Error('Not implemented: seedAdmin');
+};

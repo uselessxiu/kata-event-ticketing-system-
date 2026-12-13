@@ -103,3 +103,8 @@ export const getEventById = (req: Request, res: Response, next: NextFunction): v
     next(err);
   }
 };
+
+// TDD scaffold: not implemented yet.
+export const updateEvent = (_req: Request, _res: Response, next: NextFunction): void => {
+  next(new AppError('Not implemented: updateEvent', 501));
+};

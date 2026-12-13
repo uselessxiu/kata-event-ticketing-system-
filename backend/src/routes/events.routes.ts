@@ -10,5 +10,6 @@ eventsRouter.get('/:id', eventsController.getEventById);
 
 // Admin only
 eventsRouter.post('/', authenticate, requireRole('admin'), eventsController.createEvent);
+eventsRouter.patch('/:id', authenticate, requireRole('admin'), eventsController.updateEvent);
 
 export default eventsRouter;
