@@ -1,7 +1,15 @@
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors/AppError';
-import { createUser, findUserByEmail, findUserById, updateUser, User, UserRole } from '../models/user.model';
+import {
+  createUser,
+  findUserByEmail,
+  findUserById,
+  nextAccountId,
+  updateUser,
+  User,
+  UserRole,
+} from '../models/user.model';
 import { signToken } from '../utils/token';
 import { sendVerification } from './account.service';
 
@@ -18,6 +26,7 @@ export interface PublicUser {
   email: string;
   role: UserRole;
   emailVerified: boolean;
+  accountId?: number;
 }
 
 export interface AuthResult {
@@ -27,12 +36,13 @@ export interface AuthResult {
 
 export const BCRYPT_ROUNDS = 10;
 
-export const toPublicUser = ({ id, name, email, role, emailVerified }: User): PublicUser => ({
+export const toPublicUser = ({ id, name, email, role, emailVerified, accountId }: User): PublicUser => ({
   id,
   name,
   email,
   role,
   emailVerified: !!emailVerified,
+  ...(accountId !== undefined && { accountId }),
 });
 
 export const register = async (input: RegisterInput): Promise<AuthResult> => {
@@ -51,6 +61,7 @@ export const register = async (input: RegisterInput): Promise<AuthResult> => {
     passwordHash,
     role: input.role,
     createdAt: new Date(),
+    ...(input.role !== 'admin' && { accountId: nextAccountId(input.role) }),
   });
   sendVerification(user);
 

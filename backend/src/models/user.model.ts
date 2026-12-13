@@ -1,4 +1,4 @@
-import { eq, SQL } from 'drizzle-orm';
+import { eq, sql, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { withoutNulls } from '../db/rows';
 import { users } from '../db/schema';
@@ -14,6 +14,7 @@ export interface User {
   createdAt: Date;
   emailVerified?: boolean;
   tokenVersion?: number;
+  accountId?: number; // users and organizers
 }
 
 const findOne = (condition: SQL): User | undefined => {
@@ -37,4 +38,17 @@ export const findUserById = (id: string): User | undefined => findOne(eq(users.i
 export const updateUser = (user: User): User => {
   db.update(users).set(toRow(user)).where(eq(users.id, user.id)).run();
   return user;
+};
+
+// Separate ranges, so organizers count 2371, 2372, ... and no user can ever share a number with one.
+const FIRST_ACCOUNT_ID = { organizer: 2371, customer: 100001 };
+
+/** The next unused number for this kind of account. Call it and insert with no `await` in between. */
+export const nextAccountId = (role: keyof typeof FIRST_ACCOUNT_ID): number => {
+  const { highest } = db
+    .select({ highest: sql<number | null>`max(${users.accountId})` })
+    .from(users)
+    .where(eq(users.role, role))
+    .get()!;
+  return highest === null ? FIRST_ACCOUNT_ID[role] : highest + 1;
 };

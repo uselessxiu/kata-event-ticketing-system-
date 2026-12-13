@@ -17,6 +17,7 @@ export const users = sqliteTable('users', {
   createdAt: text('created_at').notNull(),
   emailVerified: integer('email_verified', { mode: 'boolean' }),
   tokenVersion: integer('token_version'), // raised to end every session at once
+  accountId: integer('account_id').unique(), // the number a user or organizer is known by; admins have none
 });
 
 export const events = sqliteTable('events', {
