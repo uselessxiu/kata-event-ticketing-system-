@@ -43,7 +43,10 @@ export const getBookingById = (req: Request, res: Response, next: NextFunction):
   }
 };
 
-// TDD scaffold: not implemented yet.
-export const cancelBooking = (_req: Request, _res: Response, next: NextFunction): void => {
-  next(new AppError('Not implemented: cancelBooking', 501));
+export const cancelBooking = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.status(200).json(await bookingsService.cancelBooking(requireId(req), req.user!.id));
+  } catch (err) {
+    next(err);
+  }
 };

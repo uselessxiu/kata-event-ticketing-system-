@@ -2,6 +2,9 @@ import { AppError } from '../errors/AppError';
 import * as bookingModel from '../models/booking.model';
 import { Booking } from '../models/booking.model';
 import { findEventById } from '../models/event.model';
+import { findPaymentByBookingId, markPaymentRefunded } from '../models/payment.model';
+import { tryLock, unlock } from './booking-lock';
+import * as gateway from './payment-gateway';
 
 interface CreateBookingInput {
   userId: string;
@@ -41,4 +44,35 @@ export const getUserBooking = (id: string, userId: string): Booking => {
   const booking = bookingModel.findBookingById(id);
   if (!booking || booking.userId !== userId) throw new AppError('Booking not found', 404);
   return booking;
+};
+
+/**
+ * Cancels a booking: frees its seats and, if it was paid, refunds the payment first.
+ * If the refund fails nothing changes, so the customer is never left cancelled-but-unrefunded.
+ */
+export const cancelBooking = async (id: string, userId: string): Promise<Booking> => {
+  const booking = getUserBooking(id, userId);
+
+  if (booking.status === 'cancelled') throw new AppError('Booking is already cancelled', 409);
+
+  // Check and lock happen with no `await` in between, so concurrent cancels (or a payment) can't overlap.
+  if (!tryLock(id)) throw new AppError('Another operation on this booking is in progress', 409);
+
+  try {
+    if (booking.status === 'paid') {
+      const payment = findPaymentByBookingId(id);
+      if (payment && payment.status === 'succeeded') {
+        const result = await gateway.refund({
+          paymentId: payment.id,
+          amount: payment.amount,
+          currency: payment.currency,
+        });
+        if (!result.ok) throw new AppError('Refund failed; the booking was not cancelled', 502);
+        markPaymentRefunded(payment.id);
+      }
+    }
+    return bookingModel.markBookingCancelled(id)!;
+  } finally {
+    unlock(id);
+  }
 };

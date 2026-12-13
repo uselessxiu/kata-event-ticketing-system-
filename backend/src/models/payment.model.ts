@@ -41,7 +41,10 @@ export const findPaymentByBookingId = (bookingId: string): Payment | undefined =
 export const listPaymentsByUser = (userId: string): Payment[] =>
   [...payments.values()].filter((p) => p.userId === userId).reverse();
 
-// TDD scaffold: not implemented yet.
-export const markPaymentRefunded = (_id: string): Payment | undefined => {
-  throw new Error('Not implemented: markPaymentRefunded');
+export const markPaymentRefunded = (id: string): Payment | undefined => {
+  const payment = payments.get(id);
+  if (!payment) return undefined;
+  const refunded: Payment = { ...payment, status: 'refunded', refundedAt: new Date().toISOString() };
+  payments.set(id, refunded);
+  return refunded;
 };

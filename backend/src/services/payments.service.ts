@@ -2,8 +2,9 @@ import { AppError } from '../errors/AppError';
 import { markBookingPaid } from '../models/booking.model';
 import * as paymentModel from '../models/payment.model';
 import { Payment, PaymentMethod } from '../models/payment.model';
-import * as gateway from './payment-gateway';
 import { getUserBooking } from './bookings.service';
+import { tryLock, unlock } from './booking-lock';
+import * as gateway from './payment-gateway';
 
 interface CreatePaymentInput {
   userId: string;
@@ -12,19 +13,15 @@ interface CreatePaymentInput {
   token: string;
 }
 
-// Bookings with a charge currently in progress. The gateway call is async, so without this two
-// simultaneous requests could both pass the "already paid?" check and charge the customer twice.
-const inFlight = new Set<string>();
-
 export const createPayment = async ({ userId, bookingId, method, token }: CreatePaymentInput): Promise<Payment> => {
   // Another user's booking is reported as "not found", so its existence isn't revealed.
   const booking = getUserBooking(bookingId, userId);
 
-  // Check and claim must happen with no `await` in between.
-  if (booking.status === 'paid' || inFlight.has(bookingId)) {
-    throw new AppError('Booking has already been paid', 409);
-  }
-  inFlight.add(bookingId);
+  if (booking.status === 'cancelled') throw new AppError('Booking has been cancelled', 409);
+  if (booking.status === 'paid') throw new AppError('Booking has already been paid', 409);
+
+  // Check and lock happen with no `await` in between. Also blocks paying while a cancel is running.
+  if (!tryLock(bookingId)) throw new AppError('Another operation on this booking is in progress', 409);
 
   try {
     // The amount comes from the booking, never from the request.
@@ -42,7 +39,7 @@ export const createPayment = async ({ userId, bookingId, method, token }: Create
     markBookingPaid(bookingId);
     return payment;
   } finally {
-    inFlight.delete(bookingId);
+    unlock(bookingId);
   }
 };
 

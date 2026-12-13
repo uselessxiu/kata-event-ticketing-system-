@@ -40,10 +40,10 @@ export const findBookingById = (id: string): Booking | undefined => bookings.get
 export const listBookingsByUser = (userId: string): Booking[] =>
   [...bookings.values()].filter((b) => b.userId === userId).reverse();
 
-/** Total tickets booked for an event (used to enforce capacity). */
+/** Tickets currently held for an event. Cancelled bookings no longer count, which frees their seats. */
 export const countBookedTickets = (eventId: string): number =>
   [...bookings.values()]
-    .filter((b) => b.eventId === eventId)
+    .filter((b) => b.eventId === eventId && b.status !== 'cancelled')
     .reduce((sum, b) => sum + b.quantity, 0);
 
 export const markBookingPaid = (id: string): Booking | undefined => {
@@ -54,7 +54,10 @@ export const markBookingPaid = (id: string): Booking | undefined => {
   return paid;
 };
 
-// TDD scaffold: not implemented yet.
-export const markBookingCancelled = (_id: string): Booking | undefined => {
-  throw new Error('Not implemented: markBookingCancelled');
+export const markBookingCancelled = (id: string): Booking | undefined => {
+  const booking = bookings.get(id);
+  if (!booking) return undefined;
+  const cancelled: Booking = { ...booking, status: 'cancelled', cancelledAt: new Date().toISOString() };
+  bookings.set(id, cancelled);
+  return cancelled;
 };

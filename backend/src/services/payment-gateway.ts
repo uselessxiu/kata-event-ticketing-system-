@@ -18,3 +18,14 @@ export const charge = async ({ token }: ChargeRequest): Promise<ChargeResult> =>
   }
   return { ok: true, reference: `ch_${Date.now().toString(36)}` };
 };
+
+export interface RefundRequest {
+  paymentId: string;
+  amount: number;
+  currency: 'USD';
+}
+
+export type RefundResult = { ok: true } | { ok: false; reason: string };
+
+/** Stand-in for the provider's refund call. Replace the body with the real SDK call. */
+export const refund = async (_request: RefundRequest): Promise<RefundResult> => ({ ok: true });
