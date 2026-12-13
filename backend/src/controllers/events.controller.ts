@@ -148,9 +148,13 @@ const parseFilters = (query: Request['query']): eventModel.EventFilters => {
   return filters;
 };
 
+/** The public sees events still to come, whatever date the filters ask for. */
+const upcoming = (filters: eventModel.EventFilters) =>
+  eventModel.listEvents({ ...filters, from: Math.max(filters.from ?? 0, Date.now()) }).map(withAvailability);
+
 export const listEvents = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    res.status(200).json(eventModel.listEvents(parseFilters(req.query)).map(withAvailability));
+    res.status(200).json(upcoming(parseFilters(req.query)));
   } catch (err) {
     next(err);
   }
@@ -159,13 +163,13 @@ export const listEvents = (req: Request, res: Response, next: NextFunction): voi
 /** Upcoming events by name, venue, category, date range or price range. */
 export const searchEvents = (req: Request, res: Response): void => {
   const filters = parseFilters(req.query);
-  const events = eventModel.listEvents({
-    ...filters,
-    q: optionalString(req.query.name, 'name') ?? filters.q,
-    venue: optionalString(req.query.venue, 'venue'),
-    from: Math.max(filters.from ?? 0, Date.now()),
-  });
-  res.status(200).json(events.map(withAvailability));
+  res.status(200).json(
+    upcoming({
+      ...filters,
+      q: optionalString(req.query.name, 'name') ?? filters.q,
+      venue: optionalString(req.query.venue, 'venue'),
+    }),
+  );
 };
 
 export const addSeats = (req: Request, res: Response): void => {
