@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 export const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 
@@ -12,3 +12,6 @@ export const ticketCode = (): string => {
   const chars = [...randomBytes(10)].map((byte) => ALPHABET[byte % ALPHABET.length]).join('');
   return `TKT-${chars.slice(0, 5)}-${chars.slice(5)}`;
 };
+
+/** Six digits to type in from an email. */
+export const verificationCode = (): string => String(randomInt(1_000_000)).padStart(6, '0');

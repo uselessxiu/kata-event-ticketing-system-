@@ -111,7 +111,9 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
 };
 
 export const verifyEmail = (req: Request, res: Response): void => {
-  res.status(200).json(accountService.verifyEmail(requireText(req.body?.token, 'token is required')));
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  if (!/^\d{6}$/.test(code)) throw new AppError('Enter the 6-digit code from your email', 400);
+  res.status(200).json(accountService.verifyEmail(req.user!.id, code));
 };
 
 export const resendVerification = (req: Request, res: Response): void => {

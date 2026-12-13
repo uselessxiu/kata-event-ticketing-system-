@@ -7,7 +7,7 @@ const authRouter = Router();
 authRouter.post('/register', limits.signUp, authController.register);
 authRouter.post('/forgot-password', limits.forgotPassword, authController.forgotPassword);
 authRouter.post('/reset-password', limits.emailLink, authController.resetPassword);
-authRouter.post('/verify-email', limits.emailLink, authController.verifyEmail);
+authRouter.post('/verify-email', authenticate, limits.emailLink, authController.verifyEmail);
 authRouter.post('/resend-verification', authenticate, limits.resendVerification, authController.resendVerification);
 authRouter.post('/logout', authenticate, authController.logout);
 authRouter.post('/login', limitLogins, authController.login);

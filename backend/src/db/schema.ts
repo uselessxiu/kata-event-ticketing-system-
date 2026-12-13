@@ -104,7 +104,7 @@ export const revokedTokens = sqliteTable('revoked_tokens', {
   expiresAt: text('expires_at').notNull(),
 });
 
-/** Single-use links sent by email. Only the hash is kept, so the database can't be used to follow one. */
+/** Single-use codes and links sent by email. Only the hash is kept, so the database can't be used to follow one. */
 export const emailTokens = sqliteTable(
   'email_tokens',
   {
@@ -112,6 +112,7 @@ export const emailTokens = sqliteTable(
     userId: text('user_id').notNull(),
     purpose: text('purpose').$type<'verify' | 'reset'>().notNull(),
     expiresAt: text('expires_at').notNull(),
+    attempts: integer('attempts'), // wrong guesses at a confirmation code
   },
   (table) => [index('email_tokens_user_idx').on(table.userId)],
 );

@@ -22,3 +22,14 @@ export const deleteEmailTokens = (userId: string, purpose: EmailPurpose): void =
     .where(and(eq(emailTokens.userId, userId), eq(emailTokens.purpose, purpose)))
     .run();
 };
+
+export const findUserEmailToken = (userId: string, purpose: EmailPurpose) =>
+  db
+    .select()
+    .from(emailTokens)
+    .where(and(eq(emailTokens.userId, userId), eq(emailTokens.purpose, purpose)))
+    .get();
+
+export const setAttempts = (tokenHash: string, attempts: number): void => {
+  db.update(emailTokens).set({ attempts }).where(eq(emailTokens.tokenHash, tokenHash)).run();
+};
