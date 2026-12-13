@@ -103,6 +103,7 @@ describe('check-in', () => {
   it('is not open to customers', async () => {
     const { codes } = await paidBooking();
     expect((await alice.post('/api/admin/check-in', { code: codes[0] })).status).toBe(403);
+    expect((await alice.post('/api/organizer/check-in', { code: codes[0] })).status).toBe(403);
   });
 
   it('stops the customer cancelling afterwards for a refund', async () => {
@@ -111,5 +112,44 @@ describe('check-in', () => {
 
     expect((await alice.post(`/api/bookings/${id}/cancel`)).status).toBe(409);
     expect((await alice.get(`/api/bookings/${id}`)).body.canCancel).toBe(false);
+  });
+});
+
+describe('check-in by organizers', () => {
+  const organizer = as(tokenFor('organizer', undefined, 'door-organizer'));
+  const rival = as(tokenFor('organizer', undefined, 'door-rival'));
+
+  const soldByOrganizer = async () => {
+    const eventId = (
+      await organizer.post('/api/events', {
+        title: 'Own Show',
+        location: 'Pune',
+        date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        price: 100,
+        capacity: 10,
+      })
+    ).body.id;
+    const { id } = (await alice.post('/api/bookings', { eventId, quantity: 3 })).body;
+    await pay(id);
+    return (await tickets(id))[0].code;
+  };
+
+  it('lets an organizer check in their own event', async () => {
+    const res = await organizer.post('/api/organizer/check-in', { code: await soldByOrganizer() });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ seats: 3, eventTitle: 'Own Show' });
+  });
+
+  it('hides tickets of other people\'s events, and leaves them unused', async () => {
+    const code = await soldByOrganizer();
+    const { codes: adminCodes } = await paidBooking();
+
+    expect((await rival.post('/api/organizer/check-in', { code })).status).toBe(404);
+    expect((await organizer.post('/api/organizer/check-in', { code: adminCodes[0] })).status).toBe(404);
+    expect((await organizer.post('/api/organizer/check-in', { code })).status).toBe(200);
+  });
+
+  it('needs a ticket ID', async () => {
+    expect((await organizer.post('/api/organizer/check-in', {})).status).toBe(400);
   });
 });
