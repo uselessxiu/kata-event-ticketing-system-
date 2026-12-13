@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { gmailSettings, sendWithGmail } from './gmail';
 
 export interface Mail {
   to: string;
@@ -20,17 +21,24 @@ const smtpSettings = () => {
   };
 };
 
-/** Sends through the configured SMTP server. Without one, emails are printed outside production. */
+/**
+ * Sends through the Gmail API if it is set up, otherwise the configured SMTP server. With neither,
+ * emails are printed outside production.
+ */
 export const sendMail = async (mail: Mail): Promise<void> => {
   const { SMTP_USER, MAIL_FROM, NODE_ENV } = process.env;
-  const smtp = smtpSettings();
+  const from = MAIL_FROM || SMTP_USER;
 
+  const gmail = gmailSettings();
+  if (gmail) return sendWithGmail(gmail, { from, ...mail });
+
+  const smtp = smtpSettings();
   if (!smtp) {
     // The codes and links unlock accounts, so they are never written to a production log.
-    if (NODE_ENV === 'production') console.error('Email not sent: SMTP is not configured');
+    if (NODE_ENV === 'production') console.error('Email not sent: neither the Gmail API nor SMTP is configured');
     else if (NODE_ENV !== 'test') console.log(`[email to ${mail.to}] ${mail.subject}\n${mail.text}`);
     return;
   }
 
-  await nodemailer.createTransport(smtp).sendMail({ from: MAIL_FROM || SMTP_USER, ...mail });
+  await nodemailer.createTransport(smtp).sendMail({ from, ...mail });
 };
