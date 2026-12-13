@@ -66,7 +66,7 @@ function EventForm({ event, back }: { event?: AdminEvent; back: string }) {
 
   return (
     <form className="card grid max-w-2xl gap-4 sm:grid-cols-2 sm:p-7" onSubmit={submit}>
-      <TextField className="sm:col-span-2" label="Title" required {...field('title')} />
+      <TextField className="sm:col-span-2" label="Name" required {...field('title')} />
       <TextField
         className="sm:col-span-2"
         label={event ? 'Event code' : 'Event code (optional)'}
@@ -86,8 +86,8 @@ function EventForm({ event, back }: { event?: AdminEvent; back: string }) {
         </label>
         <textarea id="description" rows={3} className="input py-2" {...field('description')} />
       </div>
-      <TextField label="Location" required {...field('location')} />
-      <TextField label="Category (optional)" {...field('category')} />
+      <TextField label="Venue" required {...field('location')} />
+      <TextField label="Category" required hint="For example concert, conference, sports or theatre." {...field('category')} />
       <TextField className="sm:col-span-2" label="Date and time" type="datetime-local" required hint="In your local time." {...field('date')} />
       <TextField
         label="Ticket price (₹)"

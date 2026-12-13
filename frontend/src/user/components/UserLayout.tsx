@@ -8,8 +8,8 @@ export function UserLayout() {
   const isOrganizer = hasRole('organizer')
 
   // Organizers only reach this layout through the links in their emails.
-  const nav: NavItem[] = isOrganizer ? [{ to: '/organizer', label: 'My events' }] : [{ to: '/', label: 'Events', end: true }]
-  if (isAuthenticated && !isOrganizer) nav.push({ to: '/bookings', label: 'My bookings' }, { to: '/payments', label: 'Payments' }, { to: '/account', label: 'Account' })
+  const nav: NavItem[] = isOrganizer ? [{ to: '/organizer', label: 'My events' }] : []
+  if (isAuthenticated && !isOrganizer) nav.push({ to: '/', label: 'Events', end: true }, { to: '/bookings', label: 'My bookings' }, { to: '/payments', label: 'Payments' }, { to: '/account', label: 'Account' })
   if (isAdmin) nav.push({ to: '/admin', label: 'Admin' })
 
   return (

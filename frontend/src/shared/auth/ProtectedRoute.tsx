@@ -7,7 +7,9 @@ export function ProtectedRoute({ roles }: { roles?: UserRole[] }) {
   const { user } = useAuth()
   const location = useLocation()
 
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  // Opening the site itself is not "trying to reach a page": after logging in, each role goes to its own home.
+  const from = location.pathname === '/' ? undefined : location.pathname + location.search
+  if (!user) return <Navigate to="/login" replace state={{ from }} />
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
   return <Outlet />
 }

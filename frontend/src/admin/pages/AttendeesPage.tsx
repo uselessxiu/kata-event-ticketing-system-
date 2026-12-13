@@ -10,7 +10,7 @@ const STATUS = { paid: 'Paid', confirmed: 'Awaiting payment', cancelled: 'Cancel
 
 const statusLabel = (b: AdminBooking) => {
   if (b.expired) return 'Expired (not paid)'
-  return b.status === 'paid' && b.totalPrice === 0 ? 'Confirmed (free)' : STATUS[b.status]
+  return b.status === 'confirmed' && b.totalPrice === 0 ? 'Confirmed (free)' : STATUS[b.status]
 }
 
 export function AttendeesPage({

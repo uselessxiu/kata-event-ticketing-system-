@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { listAllEvents, updateEvent } from '../../shared/api/admin'
+import { addSeats, listAllEvents, updateEvent } from '../../shared/api/admin'
 import { deleteEvent } from '../../shared/api/organizer'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useAction } from '../../shared/hooks/useAction'
@@ -30,6 +30,19 @@ export function EventsPage({ organizer = false, load = listAllEvents }: { organi
     setNotice(null)
     if (await action.run(event.id, () => updateEvent(event.id, { status }))) {
       setNotice(status === 'published' ? `"${event.title}" is now public.` : `"${event.title}" moved to drafts.`)
+      reload()
+    }
+  }
+
+  const [adding, setAdding] = useState<string | null>(null) // the event whose "add seats" box is open
+  const [seats, setSeats] = useState('')
+
+  const submitSeats = async (e: FormEvent, event: AdminEvent) => {
+    e.preventDefault()
+    setNotice(null)
+    if (await action.run(event.id, () => addSeats(event.id, Number(seats)))) {
+      setNotice(`Added ${seats} ${seats === '1' ? 'seat' : 'seats'} to "${event.title}".`)
+      setAdding(null)
       reload()
     }
   }
@@ -101,7 +114,7 @@ export function EventsPage({ organizer = false, load = listAllEvents }: { organi
           {visible.map((event) => {
             const busy = action.busyId === event.id
             return (
-              <li key={event.id} className="card flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <li key={event.id} className="card flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-semibold">{event.title}</h2>
@@ -137,6 +150,20 @@ export function EventsPage({ organizer = false, load = listAllEvents }: { organi
                         </button>
                       )}
                       {!isPast(event.date) && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          aria-expanded={adding === event.id}
+                          aria-label={`Add seats to ${event.title}`}
+                          onClick={() => {
+                            setAdding(adding === event.id ? null : event.id)
+                            setSeats('')
+                          }}
+                        >
+                          Add seats
+                        </button>
+                      )}
+                      {!isPast(event.date) && (
                         <button type="button" className="btn-danger" disabled={busy} onClick={() => cancel(event)}>
                           {busy ? 'Working…' : 'Cancel event'}
                         </button>
@@ -149,6 +176,26 @@ export function EventsPage({ organizer = false, load = listAllEvents }: { organi
                     </button>
                   )}
                 </div>
+                {adding === event.id && (
+                  <form className="flex flex-wrap items-end gap-2 md:w-full md:justify-end" onSubmit={(e) => submitSeats(e, event)}>
+                    <label className="grid gap-1 text-sm font-medium">
+                      Seats to add
+                      <input
+                        className="input w-32"
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        autoFocus
+                        value={seats}
+                        onChange={(e) => setSeats(e.target.value)}
+                      />
+                    </label>
+                    <button className="btn-primary" disabled={busy}>
+                      Add
+                    </button>
+                  </form>
+                )}
               </li>
             )
           })}

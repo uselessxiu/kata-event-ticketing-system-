@@ -31,5 +31,5 @@ export const refundMessage = ({ status, paymentStatus, refund, expired, payBy }:
 }
 
 /** Unpaid, not cancelled, and for an event that is still going ahead and hasn't started. */
-export const canPay = ({ status, event }: BookingDetails): boolean =>
-  status === 'confirmed' && !!event && event.status !== 'cancelled' && !isPast(event.date)
+export const canPay = ({ status, paymentStatus, event }: BookingDetails): boolean =>
+  status === 'confirmed' && paymentStatus === 'unpaid' && !!event && event.status !== 'cancelled' && !isPast(event.date)

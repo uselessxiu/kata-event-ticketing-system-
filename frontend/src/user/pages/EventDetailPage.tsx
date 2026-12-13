@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createBooking } from '../../shared/api/bookings'
 import { getEvent } from '../../shared/api/events'
-import { useAuth } from '../../shared/auth/useAuth'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { TextField } from '../../shared/components/TextField'
 import { useApi } from '../../shared/hooks/useApi'
@@ -12,7 +11,6 @@ import { errorMessage, formatDate, formatMoney, formatPrice, isPast } from '../.
 
 export function EventDetailPage() {
   const { id = '' } = useParams()
-  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const { data: event, error, loading } = useApi(() => getEvent(id), [id])
   usePageTitle(event?.title ?? 'Event')
@@ -69,7 +67,7 @@ export function EventDetailPage() {
           <p className="mt-6 text-zinc-700">This event has already started, so booking is closed.</p>
         ) : remaining === 0 ? (
           <p className="mt-6 font-medium">Sold out.</p>
-        ) : isAuthenticated ? (
+        ) : (
           <form className="mt-6 grid max-w-xs gap-3" onSubmit={book} noValidate>
             <TextField
               label="Tickets"
@@ -87,13 +85,6 @@ export function EventDetailPage() {
             </button>
             <ErrorMessage message={bookingError} />
           </form>
-        ) : (
-          <p className="mt-6">
-            <Link to="/login" state={{ from: `/events/${event.id}` }} className="link">
-              Log in
-            </Link>{' '}
-            to book tickets.
-          </p>
         )}
       </article>
     </>

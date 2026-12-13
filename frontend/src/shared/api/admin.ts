@@ -21,6 +21,9 @@ export const createEvent = (input: EventInput & { status: 'draft' | 'published' 
 export const updateEvent = (id: string, changes: Partial<EventInput> & { status?: EventStatus }) =>
   request<EventItem & { cancellation?: CancellationSummary }>(`/events/${id}`, { method: 'PATCH', body: changes })
 
+export const addSeats = (id: string, seats: number) =>
+  request<EventItem>(`/events/${id}/add-seats`, { method: 'POST', body: { seats } })
+
 export const listRefunds = () => request<Refund[]>('/refunds')
 export const refundBooking = (bookingId: string, reason: string) =>
   request<Refund>('/refunds', { method: 'POST', body: { bookingId, reason } })

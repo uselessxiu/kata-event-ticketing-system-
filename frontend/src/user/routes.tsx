@@ -18,10 +18,12 @@ import { RegisterPage } from './pages/RegisterPage'
 /** Customer-facing area, mounted at "/". */
 export const userRoutes = (
   <Route element={<UserLayout />}>
-    {/* Public */}
-    <Route element={<BuyerRoute />}>
-      <Route index element={<EventsPage />} />
-      <Route path="events/:id" element={<EventDetailPage />} />
+    {/* Events are only shown after logging in. */}
+    <Route element={<ProtectedRoute />}>
+      <Route element={<BuyerRoute />}>
+        <Route index element={<EventsPage />} />
+        <Route path="events/:id" element={<EventDetailPage />} />
+      </Route>
     </Route>
 
     {/* Reached from the password reset email, logged in or not */}
