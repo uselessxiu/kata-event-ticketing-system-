@@ -65,6 +65,16 @@ describe('account ID', () => {
     expect((await as(token).get('/api/auth/me')).body.accountId).toBe(user.accountId);
   });
 
+  it('is shown beside each name in the list of who booked', async () => {
+    const organizer = await confirmed('organizer');
+    const id = await publish(organizer.token);
+    const customer = await confirmed('customer');
+    await as(customer.token).post('/api/bookings', { eventId: id, quantity: 1 });
+
+    const res = await as(organizer.token).get(`/api/organizer/events/${id}/bookings`);
+    expect(customer.user.accountId).toEqual(expect.any(Number));
+    expect(res.body[0].userAccountId).toBe(customer.user.accountId);
+  });
 });
 
 describe('choosing the account type at login', () => {
@@ -110,6 +120,55 @@ describe('publishing events', () => {
   it('requires the organizer to have confirmed their email', async () => {
     const organizer = await signUp('organizer');
     expect((await as(organizer.token).post('/api/events', eventBody())).status).toBe(403);
+  });
+});
+
+describe('an organizer sees only their own events', () => {
+  it('lists their events, drafts included, with sales', async () => {
+    const [mine, other] = [await confirmed('organizer'), await confirmed('organizer')];
+    const live = await publish(mine.token, { title: 'Live' });
+    const draft = await publish(mine.token, { title: 'Draft', status: 'draft' });
+    await publish(other.token);
+    await createEvent();
+    const customer = await confirmed('customer');
+    await as(customer.token).post('/api/bookings', { eventId: live, quantity: 2 });
+
+    const res = await as(mine.token).get('/api/organizer/events');
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((e: { id: string }) => e.id).sort()).toEqual([live, draft].sort());
+    expect(res.body.find((e: { id: string }) => e.id === live)).toMatchObject({ ticketsBooked: 2, ticketsPaid: 0, revenue: 0 });
+  });
+
+  it('opens their own event but not anyone else\'s', async () => {
+    const [mine, other] = [await confirmed('organizer'), await confirmed('organizer')];
+    const id = await publish(mine.token, { status: 'draft' });
+
+    expect((await as(mine.token).get(`/api/organizer/events/${id}`)).status).toBe(200);
+    expect((await as(other.token).get(`/api/organizer/events/${id}`)).status).toBe(404);
+    expect((await as(mine.token).get(`/api/organizer/events/${NON_EXISTENT_ID}`)).status).toBe(404);
+  });
+
+  it('shows who booked their own event only', async () => {
+    const [mine, other] = [await confirmed('organizer'), await confirmed('organizer')];
+    const id = await publish(mine.token);
+    const customer = await confirmed('customer');
+    await as(customer.token).post('/api/bookings', { eventId: id, quantity: 1 });
+
+    const res = await as(mine.token).get(`/api/organizer/events/${id}/bookings`);
+    expect(res.body).toEqual([expect.objectContaining({ userEmail: customer.email, quantity: 1 })]);
+    expect((await as(other.token).get(`/api/organizer/events/${id}/bookings`)).status).toBe(404);
+  });
+
+  it('is closed to everyone but organizers', async () => {
+    const customer = await confirmed('customer');
+    expect((await as(customer.token).get('/api/organizer/events')).status).toBe(403);
+    expect((await request(app).get('/api/organizer/events')).status).toBe(401);
+  });
+
+  it('keeps organizers out of the admin area', async () => {
+    const organizer = await confirmed('organizer');
+    expect((await as(organizer.token).get('/api/admin/events')).status).toBe(403);
   });
 });
 
