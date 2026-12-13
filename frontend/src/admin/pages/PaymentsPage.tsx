@@ -26,7 +26,7 @@ export function PaymentsPage() {
               </div>
               <p className="mt-1 text-sm text-zinc-600">{formatDate(event.date)}</p>
               <p className="mt-2 text-sm tabular-nums">
-                <strong>{event.ticketsBooked}</strong> coming of {event.capacity} · {event.ticketsPaid} paid ·{' '}
+                <strong>{event.ticketsBooked}</strong> coming of {event.capacity} · {event.ticketsPaid} confirmed ·{' '}
                 {formatMoney(event.revenue)} collected
               </p>
             </div>

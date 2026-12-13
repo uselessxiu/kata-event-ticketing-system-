@@ -12,6 +12,7 @@ interface RazorpayOptions {
   name: string
   description: string
   prefill: { name?: string; email?: string }
+  timeout?: number // seconds until the window closes itself
   handler: (result: RazorpayResult) => void
   modal: { ondismiss: () => void }
 }
@@ -42,7 +43,7 @@ const loadScript = () =>
  */
 export const openRazorpay = async (
   order: CheckoutOrder,
-  details: { description: string; name?: string; email?: string },
+  details: { description: string; name?: string; email?: string; payBy?: string },
 ): Promise<RazorpayResult | null> => {
   await loadScript()
   return new Promise((resolve) => {
@@ -54,6 +55,8 @@ export const openRazorpay = async (
       name: 'Event Tickets',
       description: details.description,
       prefill: { name: details.name, email: details.email },
+      // Closed when the seats are released, so nobody pays for tickets they no longer hold.
+      timeout: details.payBy ? Math.max(1, Math.floor((Date.parse(details.payBy) - Date.now()) / 1000)) : undefined,
       handler: resolve,
       modal: { ondismiss: () => resolve(null) },
     }).open()

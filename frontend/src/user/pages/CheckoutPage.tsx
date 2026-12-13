@@ -77,6 +77,7 @@ export function CheckoutPage() {
           description: `${booking.quantity} × ${booking.event?.title ?? 'ticket'}`,
           name: user?.name,
           email: user?.email,
+          payBy: booking.payBy,
         })
         if (!result) return // closed without paying
         await verifyRazorpayPayment(booking.id, result)
@@ -116,6 +117,9 @@ export function CheckoutPage() {
               <dd>{formatMoney(booking.totalPrice)}</dd>
             </div>
           </dl>
+          {booking.payBy && (
+            <p className="mt-3 text-sm text-zinc-600">Your tickets are held until {formatDate(booking.payBy)}.</p>
+          )}
         </section>
 
         <form className="card grid gap-5" onSubmit={pay}>

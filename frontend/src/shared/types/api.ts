@@ -53,6 +53,8 @@ export interface Booking {
   status: BookingStatus
   createdAt: string
   cancelledAt?: string
+  /** Cancelled because it was not paid in time. */
+  expired?: boolean
 }
 
 export type PaymentMethod = 'card' | 'wallet' | 'upi' | 'netbanking' | 'other'
@@ -114,11 +116,13 @@ export interface Refund {
   createdAt: string
 }
 
-export type PaymentState = 'unpaid' | 'paid' | 'refunded' | 'refund_pending'
+export type PaymentState = 'unpaid' | 'paid' | 'free' | 'refunded' | 'refund_pending'
 
 export interface BookingDetails extends Booking {
   event?: Pick<EventItem, 'id' | 'title' | 'location' | 'date' | 'status'>
   paymentStatus: PaymentState
+  /** When an unpaid booking loses its seats. */
+  payBy?: string
   refund: { id: string; amount: number; reason?: string; createdAt: string } | null
   canCancel: boolean
 }

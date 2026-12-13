@@ -10,7 +10,7 @@ import { PageHeader } from '../components/PageHeader'
 export function RefundsPage() {
   const { data, error, loading, reload } = useApi(async () => {
     const [bookings, refunds] = await Promise.all([listAllBookings(), listRefunds()])
-    return { paid: bookings.filter((b) => b.status === 'paid'), refunds, byId: new Map(bookings.map((b) => [b.id, b])) }
+    return { paid: bookings.filter((b) => b.status === 'paid' && b.totalPrice > 0), refunds, byId: new Map(bookings.map((b) => [b.id, b])) }
   }, [])
   const action = useAction()
   const [openId, setOpenId] = useState<string | null>(null)

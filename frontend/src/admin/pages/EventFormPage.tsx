@@ -80,7 +80,7 @@ function EventForm({ event }: { event?: AdminEvent }) {
         min="0"
         step="0.01"
         required
-        hint={event ? 'Existing bookings keep their price.' : 'Use 0 for a free event.'}
+        hint={event ? 'Existing bookings keep their price.' : 'Use 0 for a free event, otherwise at least ₹1.'}
         {...field('price')}
       />
       <TextField label="Capacity" type="number" min="1" step="1" required {...field('capacity')} />

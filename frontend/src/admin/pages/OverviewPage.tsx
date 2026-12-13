@@ -36,7 +36,7 @@ export function OverviewPage() {
                 ['Drafts', data.stats.events.draft],
                 ['Cancelled events', data.stats.events.cancelled],
                 ['Tickets booked', data.stats.ticketsBooked],
-                ['Tickets paid', data.stats.ticketsPaid],
+                ['Tickets confirmed', data.stats.ticketsPaid],
                 ['Revenue', formatMoney(data.stats.revenue)],
                 ['Refunded', formatMoney(data.stats.refunded)],
               ].map(([label, value]) => (

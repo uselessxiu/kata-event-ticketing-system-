@@ -3,9 +3,15 @@ import { listAllBookings, listAllEvents } from '../../shared/api/admin'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useApi } from '../../shared/hooks/useApi'
 import { formatDate, formatMoney } from '../../shared/lib/format'
+import type { AdminBooking } from '../../shared/types/api'
 import { PageHeader } from '../components/PageHeader'
 
 const STATUS = { paid: 'Paid', confirmed: 'Awaiting payment', cancelled: 'Cancelled' }
+
+const statusLabel = (b: AdminBooking) => {
+  if (b.expired) return 'Expired (not paid)'
+  return b.status === 'paid' && b.totalPrice === 0 ? 'Confirmed (free)' : STATUS[b.status]
+}
 
 export function AttendeesPage() {
   const { id = '' } = useParams()
@@ -51,7 +57,7 @@ export function AttendeesPage() {
                   </th>
                   <td className="px-4 py-3 tabular-nums">{b.quantity}</td>
                   <td className="px-4 py-3 tabular-nums">{formatMoney(b.totalPrice)}</td>
-                  <td className="px-4 py-3">{STATUS[b.status]}</td>
+                  <td className="px-4 py-3">{statusLabel(b)}</td>
                 </tr>
               ))}
             </tbody>

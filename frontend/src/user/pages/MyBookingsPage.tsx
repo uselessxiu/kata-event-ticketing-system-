@@ -5,7 +5,7 @@ import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useAction } from '../../shared/hooks/useAction'
 import { useApi } from '../../shared/hooks/useApi'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
-import { formatDate, formatMoney, isPast } from '../../shared/lib/format'
+import { formatDate, formatPrice, isPast } from '../../shared/lib/format'
 import type { BookingDetails } from '../../shared/types/api'
 import { BookingActions } from '../components/BookingActions'
 import { bookingStatus } from '../lib/booking'
@@ -78,7 +78,8 @@ export function MyBookingsPage() {
                     </p>
                   )}
                   <p className="mt-1 text-sm tabular-nums">
-                    {booking.quantity} × ticket · {formatMoney(booking.totalPrice)}
+                    {booking.quantity} × ticket · {formatPrice(booking.totalPrice)}
+                    {booking.payBy && ` · Pay by ${formatDate(booking.payBy)}`}
                   </p>
                 </div>
                 <BookingActions booking={booking} busy={action.busyId === booking.id} run={(work) => void run(booking.id, work)} />
