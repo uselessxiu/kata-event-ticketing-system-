@@ -1,0 +1,27 @@
+import { formatDate, formatMoney } from '../../shared/lib/format'
+import type { BookingDetails } from '../../shared/types/api'
+
+interface Label {
+  label: string
+  style: string
+}
+
+/** One status for a booking, in words, covering both the booking and its money. */
+export const bookingStatus = ({ status, paymentStatus }: BookingDetails): Label => {
+  if (paymentStatus === 'refund_pending') return { label: 'Refund pending', style: 'bg-amber-100 text-amber-900' }
+  if (paymentStatus === 'refunded') return { label: 'Cancelled and refunded', style: 'bg-zinc-100 text-zinc-800' }
+  if (status === 'cancelled') return { label: 'Cancelled', style: 'bg-zinc-100 text-zinc-700' }
+  if (paymentStatus === 'paid') return { label: 'Paid', style: 'bg-green-100 text-green-900' }
+  return { label: 'Awaiting payment', style: 'bg-amber-100 text-amber-900' }
+}
+
+/** A sentence explaining where the money is. */
+export const refundMessage = ({ status, paymentStatus, refund }: BookingDetails): string => {
+  if (refund) return `${formatMoney(refund.amount)} was refunded on ${formatDate(refund.createdAt)}.`
+  if (paymentStatus === 'refund_pending') {
+    return 'The event was cancelled and your refund has not gone through yet. The organiser can issue it.'
+  }
+  if (status === 'cancelled') return 'Nothing was charged, so there is nothing to refund.'
+  if (paymentStatus === 'paid') return 'Paid in full. Cancelling before the event starts refunds it.'
+  return 'Not paid yet.'
+}

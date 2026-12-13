@@ -7,7 +7,8 @@ import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { TextField } from '../../shared/components/TextField'
 import { useApi } from '../../shared/hooks/useApi'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
-import { errorMessage, formatDate, formatMoney, formatPrice } from '../../shared/lib/format'
+import { seatsLabel } from '../lib/seats'
+import { errorMessage, formatDate, formatMoney, formatPrice, isPast } from '../../shared/lib/format'
 
 export function EventDetailPage() {
   const { id = '' } = useParams()
@@ -25,7 +26,9 @@ export function EventDetailPage() {
   if (error || !event) return <ErrorMessage message={error ?? 'Event not found'} />
 
   const count = Number(quantity)
-  const valid = Number.isInteger(count) && count >= 1 && count <= event.capacity
+  const remaining = event.ticketsRemaining ?? event.capacity
+  const started = isPast(event.date)
+  const valid = Number.isInteger(count) && count >= 1 && count <= remaining
 
   const book = async (e: FormEvent) => {
     e.preventDefault()
@@ -33,8 +36,8 @@ export function EventDetailPage() {
     setSubmitting(true)
     setBookingError(null)
     try {
-      await createBooking(id, count)
-      navigate('/bookings')
+      const booking = await createBooking(id, count)
+      navigate(`/bookings/${booking.id}`)
     } catch (err) {
       setBookingError(errorMessage(err)) // e.g. "Event is sold out"
       setSubmitting(false)
@@ -54,11 +57,16 @@ export function EventDetailPage() {
         </p>
         {event.description && <p className="mt-4 max-w-[70ch]">{event.description}</p>}
         <p className="mt-4 font-medium tabular-nums">{formatPrice(event.price)} per ticket</p>
+        <p className="mt-1 text-sm text-zinc-600">{seatsLabel(remaining)}</p>
 
         {event.status === 'cancelled' ? (
           <p className="mt-6 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
             This event has been cancelled. Tickets are no longer available.
           </p>
+        ) : started ? (
+          <p className="mt-6 text-zinc-700">This event has already started, so booking is closed.</p>
+        ) : remaining === 0 ? (
+          <p className="mt-6 font-medium">Sold out.</p>
         ) : isAuthenticated ? (
           <form className="mt-6 grid max-w-xs gap-3" onSubmit={book} noValidate>
             <TextField
@@ -66,9 +74,9 @@ export function EventDetailPage() {
               type="number"
               inputMode="numeric"
               min="1"
-              max={event.capacity}
+              max={remaining}
               value={quantity}
-              error={valid ? null : `Enter a whole number from 1 to ${event.capacity}.`}
+              error={valid ? null : `Enter a whole number from 1 to ${remaining}.`}
               onChange={(e) => setQuantity(e.target.value)}
             />
             <p className="text-zinc-700 tabular-nums">Total {valid ? formatMoney(event.price * count) : '—'}</p>

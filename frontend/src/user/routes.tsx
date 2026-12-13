@@ -3,6 +3,8 @@ import { GuestRoute, ProtectedRoute } from '../shared/auth/ProtectedRoute'
 import { LoginPage } from '../shared/pages/LoginPage'
 import { NotFoundPage } from '../shared/pages/NotFoundPage'
 import { UserLayout } from './components/UserLayout'
+import { AccountPage } from './pages/AccountPage'
+import { BookingDetailPage } from './pages/BookingDetailPage'
 import { EventDetailPage } from './pages/EventDetailPage'
 import { EventsPage } from './pages/EventsPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
@@ -24,6 +26,8 @@ export const userRoutes = (
     {/* Requires login */}
     <Route element={<ProtectedRoute />}>
       <Route path="bookings" element={<MyBookingsPage />} />
+      <Route path="bookings/:id" element={<BookingDetailPage />} />
+      <Route path="account" element={<AccountPage />} />
     </Route>
 
     <Route path="*" element={<NotFoundPage />} />

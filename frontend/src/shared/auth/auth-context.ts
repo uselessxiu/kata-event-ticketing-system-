@@ -11,6 +11,8 @@ export interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (input: { name: string; email: string; password: string }) => Promise<void>
   logout: () => void
+  /** Replaces the stored user after a profile change. */
+  updateUser: (user: User) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

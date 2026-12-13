@@ -33,6 +33,9 @@
   .btn-secondary {
     @apply btn border border-zinc-500 bg-white text-zinc-900 hover:bg-zinc-100;
   }
+  .tab {
+    @apply min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-900;
+  }
   .btn-danger {
     @apply btn border border-red-700 bg-white text-red-800 hover:bg-red-50;
   }

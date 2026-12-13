@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as authApi from '../api/auth'
 import { setUnauthorizedHandler } from '../api/client'
-import type { AuthResponse } from '../types/api'
+import type { AuthResponse, User } from '../types/api'
 import { AuthContext, type AuthContextValue } from './auth-context'
 import { clearSession, loadSession, saveSession, SESSION_KEY, tokenExpiry } from './storage'
 
@@ -17,6 +17,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession({ user, token })
     setSession({ user, token })
     setSessionExpired(false)
+  }, [])
+
+  const updateUser = useCallback((user: User) => {
+    setSession((current) => {
+      if (!current) return current
+      saveSession({ ...current, user })
+      return { ...current, user }
+    })
   }, [])
 
   const logout = useCallback(() => {
@@ -65,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: async (email, password) => startSession(await authApi.login(email, password)),
       register: async (input) => startSession(await authApi.register(input)),
       logout,
+      updateUser,
     }
-  }, [session, sessionExpired, startSession, logout])
+  }, [session, sessionExpired, startSession, logout, updateUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

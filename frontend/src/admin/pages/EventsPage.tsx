@@ -67,7 +67,7 @@ export function EventsPage() {
             key={name}
             type="button"
             aria-pressed={tab === name}
-            className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-900"
+            className="tab"
             onClick={() => setTab(name)}
           >
             {name} ({events?.filter(TABS[name]).length ?? 0})

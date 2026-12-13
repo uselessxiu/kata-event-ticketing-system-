@@ -6,13 +6,24 @@ import { TextField } from '../../shared/components/TextField'
 import { useApi } from '../../shared/hooks/useApi'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 import { formatDate, formatPrice } from '../../shared/lib/format'
+import { seatsLabel } from '../lib/seats'
 import type { EventFilters } from '../../shared/types/api'
 
 export function EventsPage() {
   usePageTitle('Events')
   const [draft, setDraft] = useState<EventFilters>({})
   const [filters, setFilters] = useState<EventFilters>({})
-  const { data: events, error, loading } = useApi(() => listEvents(filters), [filters])
+  // The catalogue only offers events that are still to come.
+  const { data: events, error, loading } = useApi(
+    () => {
+      const now = new Date().toISOString()
+      // Date inputs give a day; include the whole of the "to" day.
+      const from = filters.from ? new Date(`${filters.from}T00:00`).toISOString() : now
+      const to = filters.to ? new Date(`${filters.to}T23:59:59`).toISOString() : undefined
+      return listEvents({ ...filters, from: from < now ? now : from, to })
+    },
+    [filters],
+  )
 
   const field = (key: keyof EventFilters) => ({
     value: draft[key] ?? '',
@@ -33,12 +44,14 @@ export function EventsPage() {
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Upcoming events</h1>
 
-      <form role="search" aria-label="Filter events" className="mt-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,1fr)_auto]" onSubmit={apply}>
+      <form role="search" aria-label="Filter events" className="mt-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={apply}>
         <TextField label="Title" type="search" {...field('q')} />
         <TextField label="Category" {...field('category')} />
         <TextField label="Location" {...field('location')} />
         <TextField label="Max price (USD)" type="number" min="0" {...field('maxPrice')} />
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+        <TextField label="From date" type="date" {...field('from')} />
+        <TextField label="To date" type="date" {...field('to')} />
+        <div className="flex gap-2 sm:col-span-2">
           <button className="btn-primary">Filter</button>
           <button type="button" className="btn-secondary" onClick={reset}>
             Clear
@@ -59,6 +72,7 @@ export function EventsPage() {
                 <p className="mt-2 text-sm text-zinc-600">{formatDate(event.date)}</p>
                 <p className="text-sm text-zinc-600">{event.location}</p>
                 <p className="mt-3 font-medium tabular-nums">{formatPrice(event.price)}</p>
+                <p className="mt-1 text-sm text-zinc-600">{seatsLabel(event.ticketsRemaining ?? event.capacity)}</p>
               </Link>
             </li>
           ))}

@@ -26,6 +26,8 @@ export interface EventItem {
   price: number
   capacity: number
   status: EventStatus
+  /** Sent by the public event endpoints. */
+  ticketsRemaining?: number
   createdBy: string
   createdAt: string
 }
@@ -108,4 +110,13 @@ export interface Refund {
   amount: number
   reason?: string
   createdAt: string
+}
+
+export type PaymentState = 'unpaid' | 'paid' | 'refunded' | 'refund_pending'
+
+export interface BookingDetails extends Booking {
+  event?: Pick<EventItem, 'id' | 'title' | 'location' | 'date' | 'status'>
+  paymentStatus: PaymentState
+  refund: { id: string; amount: number; reason?: string; createdAt: string } | null
+  canCancel: boolean
 }
