@@ -1,4 +1,4 @@
-import { formatDate, formatMoney } from '../../shared/lib/format'
+import { formatDate, formatMoney, isPast } from '../../shared/lib/format'
 import type { BookingDetails } from '../../shared/types/api'
 
 interface Label {
@@ -25,3 +25,7 @@ export const refundMessage = ({ status, paymentStatus, refund }: BookingDetails)
   if (paymentStatus === 'paid') return 'Paid in full. Cancelling before the event starts refunds it.'
   return 'Not paid yet.'
 }
+
+/** Unpaid, not cancelled, and for an event that is still going ahead and hasn't started. */
+export const canPay = ({ status, event }: BookingDetails): boolean =>
+  status === 'confirmed' && !!event && event.status !== 'cancelled' && !isPast(event.date)

@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { getBooking } from '../../shared/api/bookings'
 import { ErrorMessage, Loading } from '../../shared/components/Status'
 import { useAction } from '../../shared/hooks/useAction'
@@ -12,6 +12,7 @@ export function BookingDetailPage() {
   const { id = '' } = useParams()
   const { data: booking, error, loading, reload } = useApi(() => getBooking(id), [id])
   const action = useAction()
+  const justPaid = (useLocation().state as { justPaid?: boolean } | null)?.justPaid
   usePageTitle(booking?.event?.title ? `Booking: ${booking.event.title}` : 'Booking')
 
   if (loading && !booking) return <Loading />
@@ -37,6 +38,11 @@ export function BookingDetailPage() {
       <Link to="/bookings" className="link">
         My bookings
       </Link>
+      {justPaid && booking.paymentStatus === 'paid' && (
+        <p role="status" className="mt-3 max-w-2xl rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900">
+          Payment received. Your tickets are confirmed.
+        </p>
+      )}
       <article className="card mt-3 max-w-2xl sm:p-7">
         <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${status.style}`}>{status.label}</span>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">

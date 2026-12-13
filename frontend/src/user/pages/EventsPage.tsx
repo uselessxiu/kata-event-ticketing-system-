@@ -48,7 +48,7 @@ export function EventsPage() {
         <TextField label="Title" type="search" {...field('q')} />
         <TextField label="Category" {...field('category')} />
         <TextField label="Location" {...field('location')} />
-        <TextField label="Max price (USD)" type="number" min="0" {...field('maxPrice')} />
+        <TextField label="Max price (₹)" type="number" min="0" {...field('maxPrice')} />
         <TextField label="From date" type="date" {...field('from')} />
         <TextField label="To date" type="date" {...field('to')} />
         <div className="flex gap-2 sm:col-span-2">

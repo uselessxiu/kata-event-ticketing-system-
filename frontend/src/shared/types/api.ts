@@ -55,13 +55,15 @@ export interface Booking {
   cancelledAt?: string
 }
 
+export type PaymentMethod = 'card' | 'wallet' | 'upi' | 'netbanking' | 'other'
+
 export interface Payment {
   id: string
   bookingId: string
   userId: string
   amount: number
-  currency: 'USD'
-  method: 'card' | 'wallet'
+  currency: 'INR'
+  method: PaymentMethod
   status: 'succeeded' | 'refunded'
   createdAt: string
   refundedAt?: string
@@ -119,4 +121,11 @@ export interface BookingDetails extends Booking {
   paymentStatus: PaymentState
   refund: { id: string; amount: number; reason?: string; createdAt: string } | null
   canCancel: boolean
+}
+
+export interface CheckoutOrder {
+  keyId: string
+  orderId: string
+  amount: number // paise
+  currency: 'INR'
 }

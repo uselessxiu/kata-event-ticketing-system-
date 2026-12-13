@@ -37,7 +37,8 @@ export function EventDetailPage() {
     setBookingError(null)
     try {
       const booking = await createBooking(id, count)
-      navigate(`/bookings/${booking.id}`)
+      // Free tickets have nothing to check out.
+      navigate(booking.totalPrice > 0 ? `/bookings/${booking.id}/pay` : `/bookings/${booking.id}`)
     } catch (err) {
       setBookingError(errorMessage(err)) // e.g. "Event is sold out"
       setSubmitting(false)

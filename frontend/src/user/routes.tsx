@@ -5,9 +5,11 @@ import { NotFoundPage } from '../shared/pages/NotFoundPage'
 import { UserLayout } from './components/UserLayout'
 import { AccountPage } from './pages/AccountPage'
 import { BookingDetailPage } from './pages/BookingDetailPage'
+import { CheckoutPage } from './pages/CheckoutPage'
 import { EventDetailPage } from './pages/EventDetailPage'
 import { EventsPage } from './pages/EventsPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
+import { PaymentsPage } from './pages/PaymentsPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 /** Customer-facing area, mounted at "/". */
@@ -27,6 +29,8 @@ export const userRoutes = (
     <Route element={<ProtectedRoute />}>
       <Route path="bookings" element={<MyBookingsPage />} />
       <Route path="bookings/:id" element={<BookingDetailPage />} />
+      <Route path="bookings/:id/pay" element={<CheckoutPage />} />
+      <Route path="payments" element={<PaymentsPage />} />
       <Route path="account" element={<AccountPage />} />
     </Route>
 

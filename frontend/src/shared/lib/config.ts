@@ -1,3 +1,6 @@
-// The backend uses a fake payment gateway that accepts this token. Replace the "Pay" flow with the
-// provider's client SDK (which produces a real token from card details) before going to production.
-export const TEST_PAYMENT_TOKEN = 'tok_visa'
+// Used only while the backend has no Razorpay keys: its fake gateway understands these tokens.
+// Real payments happen inside Razorpay's own window, so this app never sees card numbers.
+export const TEST_PAYMENT_TOKENS = [
+  { token: 'tok_visa', label: 'Test payment that succeeds' },
+  { token: 'tok_declined', label: 'Test payment that is declined' },
+]

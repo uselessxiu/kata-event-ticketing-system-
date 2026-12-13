@@ -1,4 +1,4 @@
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 
 export const formatPrice = (amount: number): string => (amount === 0 ? 'Free' : money.format(amount))
 export const formatMoney = (amount: number): string => money.format(amount)

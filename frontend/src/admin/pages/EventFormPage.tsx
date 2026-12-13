@@ -75,7 +75,7 @@ function EventForm({ event }: { event?: AdminEvent }) {
       <TextField label="Category (optional)" {...field('category')} />
       <TextField className="sm:col-span-2" label="Date and time" type="datetime-local" required hint="In your local time." {...field('date')} />
       <TextField
-        label="Ticket price (USD)"
+        label="Ticket price (₹)"
         type="number"
         min="0"
         step="0.01"

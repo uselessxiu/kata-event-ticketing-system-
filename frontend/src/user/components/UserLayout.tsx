@@ -6,7 +6,7 @@ export function UserLayout() {
   const { isAuthenticated, isAdmin } = useAuth()
 
   const nav: NavItem[] = [{ to: '/', label: 'Events', end: true }]
-  if (isAuthenticated) nav.push({ to: '/bookings', label: 'My bookings' }, { to: '/account', label: 'Account' })
+  if (isAuthenticated) nav.push({ to: '/bookings', label: 'My bookings' }, { to: '/payments', label: 'Payments' }, { to: '/account', label: 'Account' })
   if (isAdmin) nav.push({ to: '/admin', label: 'Admin' })
 
   return (
