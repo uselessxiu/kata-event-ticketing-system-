@@ -6,6 +6,7 @@ import { bearer, tokenFor } from './tokens';
 export const as = (token: string) => ({
   get: (path: string) => request(app).get(path).set('Authorization', bearer(token)),
   post: (path: string, body: object = {}) => request(app).post(path).set('Authorization', bearer(token)).send(body),
+  put: (path: string, body: object) => request(app).put(path).set('Authorization', bearer(token)).send(body),
   patch: (path: string, body: object) => request(app).patch(path).set('Authorization', bearer(token)).send(body),
 });
 
