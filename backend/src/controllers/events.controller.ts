@@ -104,10 +104,17 @@ export const updateEvent = async (req: Request, res: Response, next: NextFunctio
     }
     if (Object.keys(changes).length === 0) throw new AppError('No changes were provided', 400);
 
-    res.status(200).json(await eventsService.updateEvent(id, changes));
+    res.status(200).json(await eventsService.updateEvent(id, changes, req.user!));
   } catch (err) {
     next(err);
   }
+};
+
+export const deleteEvent = (req: Request, res: Response): void => {
+  const id = String(req.params.id);
+  if (!isUuid(id)) throw new AppError('Invalid event id', 400);
+  eventsService.deleteEvent(id, req.user!);
+  res.status(204).end();
 };
 
 export const listEvents = (req: Request, res: Response, next: NextFunction): void => {

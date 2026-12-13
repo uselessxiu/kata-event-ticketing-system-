@@ -69,6 +69,10 @@ export const updateEvent = (id: string, changes: Partial<NewEvent>): Event | und
   return findEventById(id);
 };
 
+export const deleteEvent = (id: string): void => {
+  db.delete(events).where(eq(events.id, id)).run();
+};
+
 /** The public listing: published events only. */
 export const listEvents = (filters: EventFilters = {}): Event[] =>
   db

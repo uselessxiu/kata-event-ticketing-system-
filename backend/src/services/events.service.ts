@@ -2,6 +2,7 @@ import { AppError } from '../errors/AppError';
 import * as bookingModel from '../models/booking.model';
 import * as eventModel from '../models/event.model';
 import { findPaymentByBookingId } from '../models/payment.model';
+import type { TokenUser } from '../utils/token';
 import { tryLock, unlock } from './booking-lock';
 import { issueRefund } from './refunds.service';
 
@@ -45,9 +46,27 @@ const cancelEventBookings = async (eventId: string): Promise<CancellationSummary
   return summary;
 };
 
-export const updateEvent = async (id: string, changes: Partial<eventModel.NewEvent>) => {
+/**
+ * The event, if this person may manage it: admins any event, organizers their own. Someone else's
+ * is reported as missing, so organizers can't discover each other's drafts.
+ */
+export const findManagedEvent = (id: string, user: TokenUser): eventModel.Event => {
   const event = eventModel.findEventById(id);
-  if (!event) throw new AppError('Event not found', 404);
+  if (!event || (user.role !== 'admin' && event.createdBy !== user.id)) throw new AppError('Event not found', 404);
+  return event;
+};
+
+/** Removes an event nobody has ever booked. Otherwise the bookings and payments need it to stay. */
+export const deleteEvent = (id: string, user: TokenUser): void => {
+  findManagedEvent(id, user);
+  if (bookingModel.listAllBookings().some((b) => b.eventId === id)) {
+    throw new AppError('This event has bookings, so it cannot be deleted. Cancel it instead.', 409);
+  }
+  eventModel.deleteEvent(id);
+};
+
+export const updateEvent = async (id: string, changes: Partial<eventModel.NewEvent>, user: TokenUser) => {
+  const event = findManagedEvent(id, user);
   if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
 
   const booked = bookingModel.countBookedTickets(id);
