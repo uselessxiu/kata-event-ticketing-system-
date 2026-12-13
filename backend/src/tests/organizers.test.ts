@@ -97,3 +97,89 @@ describe('choosing the account type at login', () => {
     expect((await login(email, 'superuser')).status).toBe(400);
   });
 });
+
+describe('publishing events', () => {
+  it('lets a confirmed organizer publish an event that is theirs', async () => {
+    const organizer = await confirmed('organizer');
+    const res = await as(organizer.token).post('/api/events', eventBody({ createdBy: 'someone-else' }));
+
+    expect(res.status).toBe(201);
+    expect(res.body.createdBy).toBe(organizer.user.id);
+  });
+
+  it('requires the organizer to have confirmed their email', async () => {
+    const organizer = await signUp('organizer');
+    expect((await as(organizer.token).post('/api/events', eventBody())).status).toBe(403);
+  });
+});
+
+describe('editing and deleting', () => {
+  it('lets an organizer edit their own event', async () => {
+    const organizer = await confirmed('organizer');
+    const id = await publish(organizer.token);
+
+    const res = await as(organizer.token).patch(`/api/events/${id}`, { title: 'New title' });
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe('New title');
+  });
+
+  it('does not let them edit or delete another organizer\'s or the admin\'s event', async () => {
+    const [mine, other] = [await confirmed('organizer'), await confirmed('organizer')];
+    const theirs = await publish(other.token);
+
+    for (const id of [theirs, await createEvent()]) {
+      expect((await as(mine.token).patch(`/api/events/${id}`, { title: 'Taken over' })).status).toBe(404);
+      expect((await as(mine.token).patch(`/api/events/${id}`, { status: 'cancelled' })).status).toBe(404);
+      expect((await remove(mine.token, id)).status).toBe(404);
+      expect((await request(app).get(`/api/events/${id}`)).body.title).not.toBe('Taken over');
+    }
+  });
+
+  it('deletes an event nobody has booked', async () => {
+    const organizer = await confirmed('organizer');
+    const id = await publish(organizer.token);
+
+    expect((await remove(organizer.token, id)).status).toBe(204);
+    expect((await request(app).get(`/api/events/${id}`)).status).toBe(404);
+  });
+
+  it('keeps a booked event, which can only be cancelled', async () => {
+    const organizer = await confirmed('organizer');
+    const id = await publish(organizer.token);
+    const customer = await confirmed('customer');
+    await as(customer.token).post('/api/bookings', { eventId: id, quantity: 1 });
+
+    expect((await remove(organizer.token, id)).status).toBe(409);
+    expect((await as(organizer.token).patch(`/api/events/${id}`, { status: 'cancelled' })).status).toBe(200);
+    // The booking still refers to it.
+    expect((await remove(organizer.token, id)).status).toBe(409);
+  });
+
+  it('lets the admin edit and delete any event', async () => {
+    const organizer = await confirmed('organizer');
+    const id = await publish(organizer.token);
+
+    expect((await as(tokenFor('admin')).patch(`/api/events/${id}`, { title: 'Moderated' })).status).toBe(200);
+    expect((await remove(tokenFor('admin'), id)).status).toBe(204);
+  });
+
+  it('refuses customers', async () => {
+    const id = await createEvent();
+    expect((await remove(tokenFor('customer'), id)).status).toBe(403);
+  });
+});
+
+describe('buying tickets', () => {
+  it('lets a customer see and book events from every organizer', async () => {
+    const [a, b] = [await confirmed('organizer'), await confirmed('organizer')];
+    const ids = [await publish(a.token), await publish(b.token)];
+    const customer = await confirmed('customer');
+
+    const listed = (await request(app).get('/api/events')).body.map((e: { id: string }) => e.id);
+    expect(listed).toEqual(expect.arrayContaining(ids));
+    for (const eventId of ids) {
+      expect((await as(customer.token).post('/api/bookings', { eventId, quantity: 1 })).status).toBe(201);
+    }
+  });
+
+});

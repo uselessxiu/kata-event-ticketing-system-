@@ -79,12 +79,12 @@ describe('POST /api/events', () => {
       expect(res.status).toBe(403);
     });
 
-    it('returns 403 when called by an organizer', async () => {
+    it('creates an event when called by an organizer', async () => {
       const res = await request(app)
         .post('/api/events')
         .set('Authorization', bearer(organizerToken))
         .send(validEvent());
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(201);
     });
 
     it('checks authorization before validating the body', async () => {
