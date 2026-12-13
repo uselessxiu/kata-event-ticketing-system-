@@ -5,6 +5,7 @@ import { Booking } from '../models/booking.model';
 import { findEventById, hasStarted } from '../models/event.model';
 import { findRefundByBookingId } from '../models/refund.model';
 import { findPaymentByBookingId } from '../models/payment.model';
+import { countCheckedIn } from '../models/ticket.model';
 import { tryLock, unlock } from './booking-lock';
 import { issueRefund } from './refunds.service';
 
@@ -76,6 +77,8 @@ export const cancelBooking = async (id: string, userId: string): Promise<Booking
   if (event && hasStarted(event)) {
     throw new AppError('Bookings cannot be cancelled once the event has started', 409);
   }
+  // Doors can open early; a ticket that has been used can't be refunded by its holder.
+  if (countCheckedIn(id) > 0) throw new AppError('A ticket from this booking has already been checked in', 409);
 
   // Check and lock happen with no `await` in between, so concurrent cancels (or a payment) can't overlap.
   if (!tryLock(id)) throw new AppError('Another operation on this booking is in progress', 409);
@@ -123,6 +126,6 @@ export const describeBooking = (booking: Booking) => {
     refund: refund
       ? { id: refund.id, amount: refund.amount, reason: refund.reason, createdAt: refund.createdAt }
       : null,
-    canCancel: booking.status !== 'cancelled' && !(event && hasStarted(event)),
+    canCancel: booking.status !== 'cancelled' && !(event && hasStarted(event)) && countCheckedIn(booking.id) === 0,
   };
 };

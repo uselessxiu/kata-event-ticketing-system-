@@ -10,6 +10,7 @@ bookingsRouter.use(authenticate);
 bookingsRouter.post('/', limits.booking, requireVerifiedEmail, bookingsController.createBooking);
 bookingsRouter.get('/', bookingsController.listMyBookings);
 bookingsRouter.get('/:id', bookingsController.getBookingById);
+bookingsRouter.get('/:id/tickets', bookingsController.listTickets);
 bookingsRouter.post('/:id/cancel', bookingsController.cancelBooking);
 
 export default bookingsRouter;

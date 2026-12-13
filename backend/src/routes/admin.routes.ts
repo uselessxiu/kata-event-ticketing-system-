@@ -9,5 +9,6 @@ adminRouter.use(authenticate, requireRole('admin'));
 adminRouter.get('/stats', adminController.getStats);
 adminRouter.get('/events', adminController.listEvents);
 adminRouter.get('/bookings', adminController.listBookings);
+adminRouter.post('/check-in', adminController.checkIn);
 
 export default adminRouter;

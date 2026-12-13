@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
 import * as bookingsService from '../services/bookings.service';
+import { listTicketsFor } from '../services/tickets.service';
 import { isUuid } from '../utils/validation';
 
 // Routes run behind `authenticate`, so req.user is always set here.
@@ -49,4 +50,8 @@ export const cancelBooking = async (req: Request, res: Response, next: NextFunct
   } catch (err) {
     next(err);
   }
+};
+
+export const listTickets = (req: Request, res: Response): void => {
+  res.status(200).json(listTicketsFor(requireId(req), req.user!.id));
 };
