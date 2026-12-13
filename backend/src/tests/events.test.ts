@@ -2,6 +2,7 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import app from '../app';
 import { resetEvents } from '../models/event.model';
+import { view } from './helpers/api';
 import { bearer, tokenFor } from './helpers/tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -138,7 +139,7 @@ describe('POST /api/events', () => {
     it('does not persist an event that failed validation', async () => {
       await createAsAdmin(validEvent({ price: -1 }));
 
-      const list = await request(app).get('/api/events');
+      const list = await view('/api/events');
       expect(list.body).toHaveLength(0);
     });
   });
@@ -146,7 +147,7 @@ describe('POST /api/events', () => {
 
 describe('GET /api/events', () => {
   it('is public and returns an empty list when there are no events', async () => {
-    const res = await request(app).get('/api/events');
+    const res = await view('/api/events');
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
@@ -156,7 +157,7 @@ describe('GET /api/events', () => {
     await createAsAdmin(validEvent({ title: 'Event A' }));
     await createAsAdmin(validEvent({ title: 'Event B' }));
 
-    const res = await request(app).get('/api/events');
+    const res = await view('/api/events');
 
     expect(res.status).toBe(200);
     expect(res.body.map((e: { title: string }) => e.title).sort()).toEqual(['Event A', 'Event B']);
@@ -166,7 +167,7 @@ describe('GET /api/events', () => {
     await createAsAdmin(validEvent({ title: 'Later', date: daysFromNow(60) }));
     await createAsAdmin(validEvent({ title: 'Sooner', date: daysFromNow(10) }));
 
-    const res = await request(app).get('/api/events');
+    const res = await view('/api/events');
     expect(res.body.map((e: { title: string }) => e.title)).toEqual(['Sooner', 'Later']);
   });
 
@@ -186,45 +187,44 @@ describe('GET /api/events', () => {
     const titles = (body: Array<{ title: string }>) => body.map((e) => e.title).sort();
 
     it('filters by category', async () => {
-      const res = await request(app).get('/api/events').query({ category: 'music' });
+      const res = await view('/api/events').query({ category: 'music' });
       expect(res.status).toBe(200);
       expect(titles(res.body)).toEqual(['Jazz Evening']);
     });
 
     it('filters by location, case-insensitively', async () => {
-      const res = await request(app).get('/api/events').query({ location: 'berlin' });
+      const res = await view('/api/events').query({ location: 'berlin' });
       expect(titles(res.body)).toEqual(['Jazz Evening', 'Street Food Fair']);
     });
 
     it('filters by price range', async () => {
-      const res = await request(app).get('/api/events').query({ minPrice: 10, maxPrice: 100 });
+      const res = await view('/api/events').query({ minPrice: 10, maxPrice: 100 });
       expect(titles(res.body)).toEqual(['Jazz Evening']);
     });
 
     it('includes free events when maxPrice is 0', async () => {
-      const res = await request(app).get('/api/events').query({ maxPrice: 0 });
+      const res = await view('/api/events').query({ maxPrice: 0 });
       expect(titles(res.body)).toEqual(['Street Food Fair']);
     });
 
     it('filters by date range', async () => {
-      const res = await request(app)
-        .get('/api/events')
+      const res = await view('/api/events')
         .query({ from: daysFromNow(20), to: daysFromNow(50) });
       expect(titles(res.body)).toEqual(['Tech Summit']);
     });
 
     it('searches title with q, case-insensitively', async () => {
-      const res = await request(app).get('/api/events').query({ q: 'SUMMIT' });
+      const res = await view('/api/events').query({ q: 'SUMMIT' });
       expect(titles(res.body)).toEqual(['Tech Summit']);
     });
 
     it('combines filters with AND semantics', async () => {
-      const res = await request(app).get('/api/events').query({ location: 'Berlin', maxPrice: 10 });
+      const res = await view('/api/events').query({ location: 'Berlin', maxPrice: 10 });
       expect(titles(res.body)).toEqual(['Street Food Fair']);
     });
 
     it('returns an empty list when nothing matches', async () => {
-      const res = await request(app).get('/api/events').query({ category: 'sports' });
+      const res = await view('/api/events').query({ category: 'sports' });
       expect(res.status).toBe(200);
       expect(res.body).toEqual([]);
     });
@@ -236,7 +236,7 @@ describe('GET /api/events', () => {
       ['unparseable from date', { from: 'soon' }],
       ['from after to', { from: daysFromNow(50), to: daysFromNow(10) }],
     ])('returns 400 for %s', async (_label, query) => {
-      const res = await request(app).get('/api/events').query(query);
+      const res = await view('/api/events').query(query);
       expect(res.status).toBe(400);
     });
   });
@@ -246,21 +246,21 @@ describe('GET /api/events/:id', () => {
   it('returns the event for an existing id, without authentication', async () => {
     const created = await createAsAdmin(validEvent({ title: 'Findable' }));
 
-    const res = await request(app).get(`/api/events/${created.body.id}`);
+    const res = await view(`/api/events/${created.body.id}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: created.body.id, title: 'Findable' });
   });
 
   it('returns 404 for a well-formed id that does not exist', async () => {
-    const res = await request(app).get(`/api/events/${NON_EXISTENT_ID}`);
+    const res = await view(`/api/events/${NON_EXISTENT_ID}`);
     expect(res.status).toBe(404);
   });
 
   it.each(['abc', '12345', 'not-a-uuid', '123e4567-e89b-42d3-a456-42661417400'])(
     'returns 400 for malformed id %p',
     async (id) => {
-      const res = await request(app).get(`/api/events/${id}`);
+      const res = await view(`/api/events/${id}`);
       expect(res.status).toBe(400);
     },
   );

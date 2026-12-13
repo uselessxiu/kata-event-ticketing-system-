@@ -124,6 +124,7 @@ describe('check-in by organizers', () => {
       await organizer.post('/api/events', {
         title: 'Own Show',
         location: 'Pune',
+        category: 'concert',
         date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         price: 100,
         capacity: 10,

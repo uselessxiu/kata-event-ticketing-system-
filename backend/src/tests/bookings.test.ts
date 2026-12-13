@@ -21,6 +21,7 @@ const createEvent = async (overrides: Record<string, unknown> = {}): Promise<str
     .send({
       title: 'Rock Night',
       location: 'Berlin',
+      category: 'concert',
       date: daysFromNow(30),
       price: 50,
       capacity: 10,

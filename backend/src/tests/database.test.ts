@@ -68,6 +68,7 @@ describe('SQLite persistence', () => {
     const event = first.events.createEvent({
       title: 'Rock Night',
       location: 'Pune',
+      category: 'concert',
       date: '2030-01-01T10:00:00.000Z',
       price: 499.5,
       capacity: 10,

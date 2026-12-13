@@ -7,6 +7,7 @@ import { resetPayments } from '../models/payment.model';
 import { resetRefunds } from '../models/refund.model';
 import { seedAdmin } from '../services/auth.service';
 import * as gateway from '../services/payment-gateway';
+import { view } from './helpers/api';
 import { bearer, tokenFor } from './helpers/tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,7 +18,7 @@ const alice = tokenFor('customer', undefined, 'user-alice');
 const NON_EXISTENT_ID = '123e4567-e89b-42d3-a456-426614174000';
 
 const eventBody = (overrides: Record<string, unknown> = {}) => ({
-  title: 'Rock Night', location: 'Berlin', date: daysFromNow(30), price: 50, capacity: 10, ...overrides,
+  title: 'Rock Night', location: 'Berlin', category: 'concert', date: daysFromNow(30), price: 50, capacity: 10, ...overrides,
 });
 const api = {
   create: (body = eventBody()) => request(app).post('/api/events').set('Authorization', bearer(admin)).send(body),
@@ -70,8 +71,8 @@ describe('event status', () => {
 
   it('hides drafts from the public list and lookup', async () => {
     const { body } = await api.create(eventBody({ status: 'draft' }));
-    expect((await request(app).get('/api/events')).body).toEqual([]);
-    expect((await request(app).get(`/api/events/${body.id}`)).status).toBe(404);
+    expect((await view('/api/events')).body).toEqual([]);
+    expect((await view(`/api/events/${body.id}`)).status).toBe(404);
     expect((await api.book(body.id)).status).toBe(404);
   });
 
@@ -129,7 +130,7 @@ describe('PATCH /api/events/:id', () => {
     const res = await api.patch(body.id, { status: 'published' });
 
     expect(res.status).toBe(200);
-    expect((await request(app).get('/api/events')).body).toHaveLength(1);
+    expect((await view('/api/events')).body).toHaveLength(1);
     expect((await api.book(body.id)).status).toBe(201);
   });
 
@@ -139,7 +140,7 @@ describe('PATCH /api/events/:id', () => {
     const res = await api.patch(body.id, { status: 'draft' });
 
     expect(res.status).toBe(200);
-    expect((await request(app).get('/api/events')).body).toEqual([]);
+    expect((await view('/api/events')).body).toEqual([]);
   });
 
   it('counts a booking being paid during cancellation as failed, so it can be refunded afterwards', async () => {
@@ -182,7 +183,7 @@ describe('PATCH /api/events/:id', () => {
     expect((await api.get(`/api/bookings/${unpaid.body.id}`, alice)).body.status).toBe('cancelled');
     expect((await api.get('/api/refunds', alice)).body).toHaveLength(1);
     expect((await api.book(body.id)).status).toBe(409);
-    expect((await request(app).get('/api/events')).body).toEqual([]);
+    expect((await view('/api/events')).body).toEqual([]);
   });
 
   it('reports bookings whose refund failed and leaves them paid', async () => {

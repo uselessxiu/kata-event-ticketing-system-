@@ -27,7 +27,7 @@ const createBooking = async (
   const event = await request(app)
     .post('/api/events')
     .set('Authorization', bearer(adminToken))
-    .send({ title: 'Rock Night', location: 'Berlin', date: daysFromNow(30), price, capacity: 100 });
+    .send({ title: 'Rock Night', location: 'Berlin', category: 'concert', date: daysFromNow(30), price, capacity: 100 });
   if (event.status !== 201) throw new Error(`Test setup failed: event (${event.status})`);
 
   const booking = await request(app)

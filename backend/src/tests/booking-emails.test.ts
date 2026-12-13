@@ -41,7 +41,7 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('booking confirmation', () => {
   it('is sent for a free booking, with the details', async () => {
-    const eventId = await createEvent({ price: 0, title: 'Open Mic', location: 'Kolkata', date: '2030-12-24T12:30:00.000Z' });
+    const eventId = await createEvent({ price: 0, title: 'Open Mic', location: 'Kolkata', category: 'concert', date: '2030-12-24T12:30:00.000Z' });
     const booking = await book(eventId, 2);
 
     const [mail, ...rest] = await emails();

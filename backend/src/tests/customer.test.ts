@@ -5,6 +5,7 @@ import { resetEvents, updateEvent } from '../models/event.model';
 import { resetPayments } from '../models/payment.model';
 import { resetRefunds } from '../models/refund.model';
 import * as gateway from '../services/payment-gateway';
+import { view } from './helpers/api';
 import { bearer, tokenFor } from './helpers/tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,7 +18,7 @@ const createEvent = async (overrides: Record<string, unknown> = {}): Promise<str
   const res = await request(app)
     .post('/api/events')
     .set('Authorization', bearer(admin))
-    .send({ title: 'Rock Night', location: 'Berlin', date: daysFromNow(30), price: 50, capacity: 10, ...overrides });
+    .send({ title: 'Rock Night', location: 'Berlin', category: 'concert', date: daysFromNow(30), price: 50, capacity: 10, ...overrides });
   return res.body.id;
 };
 /** The API refuses past dates, so tests move an event into the past directly. */
@@ -46,14 +47,14 @@ describe('catalogue availability', () => {
     const id = await createEvent({ capacity: 10 });
     await book(id, 3);
 
-    expect((await request(app).get('/api/events')).body[0].ticketsRemaining).toBe(7);
-    expect((await request(app).get(`/api/events/${id}`)).body.ticketsRemaining).toBe(7);
+    expect((await view('/api/events')).body[0].ticketsRemaining).toBe(7);
+    expect((await view(`/api/events/${id}`)).body.ticketsRemaining).toBe(7);
   });
 
   it('shows zero when sold out', async () => {
     const id = await createEvent({ capacity: 2 });
     await book(id, 2);
-    expect((await request(app).get(`/api/events/${id}`)).body.ticketsRemaining).toBe(0);
+    expect((await view(`/api/events/${id}`)).body.ticketsRemaining).toBe(0);
   });
 });
 

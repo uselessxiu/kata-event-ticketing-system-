@@ -4,6 +4,7 @@ import { resetBookings } from '../models/booking.model';
 import { resetEvents } from '../models/event.model';
 import { resetPayments } from '../models/payment.model';
 import { resetRefunds } from '../models/refund.model';
+import { view } from './helpers/api';
 import { bearer, tokenFor } from './helpers/tokens';
 
 const MINUTE_MS = 60 * 1000;
@@ -26,6 +27,7 @@ const createEvent = async (overrides: object = {}): Promise<string> =>
     await as(admin).post('/api/events', {
       title: 'Small Gig',
       location: 'Mumbai',
+      category: 'concert',
       date: new Date(START + 30 * 24 * 60 * MINUTE_MS).toISOString(),
       price: 250,
       capacity: 2,
@@ -37,7 +39,7 @@ const book = (token: string, eventId: string, quantity = 2) =>
 const pay = (bookingId: string) =>
   as(alice).post('/api/payments', { bookingId, method: 'card', token: 'tok_visa' });
 const details = async (bookingId: string) => (await as(alice).get(`/api/bookings/${bookingId}`)).body;
-const seatsLeft = async (eventId: string) => (await request(app).get(`/api/events/${eventId}`)).body.ticketsRemaining;
+const seatsLeft = async (eventId: string) => (await view(`/api/events/${eventId}`)).body.ticketsRemaining;
 
 beforeEach(() => {
   // Only the clock is faked; real timers keep HTTP requests working.

@@ -18,7 +18,7 @@ const createEvent = async (overrides: Record<string, unknown> = {}): Promise<str
   const res = await request(app)
     .post('/api/events')
     .set('Authorization', bearer(adminToken))
-    .send({ title: 'Rock Night', location: 'Berlin', date: daysFromNow(30), price: 50, capacity: 10, ...overrides });
+    .send({ title: 'Rock Night', location: 'Berlin', category: 'concert', date: daysFromNow(30), price: 50, capacity: 10, ...overrides });
   if (res.status !== 201) throw new Error(`Test setup failed: event (${res.status})`);
   return res.body.id;
 };

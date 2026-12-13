@@ -1,12 +1,12 @@
 import request from 'supertest';
 import app from '../app';
-import { as, createEvent } from './helpers/api';
+import { as, createEvent, view } from './helpers/api';
 import { tokenFor } from './helpers/tokens';
 
 const admin = as(tokenFor('admin'));
 const customer = as(tokenFor('customer', undefined, 'event-id-customer'));
 
-const show = async (id: string) => (await request(app).get(`/api/events/${id}`)).body;
+const show = async (id: string) => (await view(`/api/events/${id}`)).body;
 const numberOf = async (overrides: object = {}): Promise<number> => (await show(await createEvent(overrides))).eventNumber;
 const remove = (id: string) =>
   request(app).delete(`/api/events/${id}`).set('Authorization', `Bearer ${tokenFor('admin')}`);
@@ -39,7 +39,7 @@ describe('event ID', () => {
     const { eventNumber } = await show(eventId);
     const booking = (await customer.post('/api/bookings', { eventId, quantity: 1 })).body;
 
-    const listed = (await request(app).get('/api/events')).body.find((e: { id: string }) => e.id === eventId);
+    const listed = (await view('/api/events')).body.find((e: { id: string }) => e.id === eventId);
     expect(eventNumber).toEqual(expect.any(Number));
     expect(listed.eventNumber).toBe(eventNumber);
     expect((await customer.get(`/api/bookings/${booking.id}`)).body.event.eventNumber).toBe(eventNumber);

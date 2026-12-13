@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../app';
 import { findUserById, updateUser } from '../models/user.model';
-import { anonymous, as, captureMail, createEvent } from './helpers/api';
+import { anonymous, as, captureMail, createEvent, view } from './helpers/api';
 import { tokenFor } from './helpers/tokens';
 
 const PASSWORD = 'correct-horse';
@@ -11,6 +11,7 @@ let count = 0;
 const eventBody = (overrides: object = {}) => ({
   title: 'Jazz Evening',
   location: 'Mumbai',
+  category: 'concert',
   date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   price: 300,
   capacity: 20,
@@ -190,7 +191,7 @@ describe('editing and deleting', () => {
       expect((await as(mine.token).patch(`/api/events/${id}`, { title: 'Taken over' })).status).toBe(404);
       expect((await as(mine.token).patch(`/api/events/${id}`, { status: 'cancelled' })).status).toBe(404);
       expect((await remove(mine.token, id)).status).toBe(404);
-      expect((await request(app).get(`/api/events/${id}`)).body.title).not.toBe('Taken over');
+      expect((await view(`/api/events/${id}`)).body.title).not.toBe('Taken over');
     }
   });
 
@@ -199,7 +200,7 @@ describe('editing and deleting', () => {
     const id = await publish(organizer.token);
 
     expect((await remove(organizer.token, id)).status).toBe(204);
-    expect((await request(app).get(`/api/events/${id}`)).status).toBe(404);
+    expect((await view(`/api/events/${id}`)).status).toBe(404);
   });
 
   it('keeps a booked event, which can only be cancelled', async () => {
@@ -234,7 +235,7 @@ describe('buying tickets', () => {
     const ids = [await publish(a.token), await publish(b.token)];
     const customer = await confirmed('customer');
 
-    const listed = (await request(app).get('/api/events')).body.map((e: { id: string }) => e.id);
+    const listed = (await view('/api/events')).body.map((e: { id: string }) => e.id);
     expect(listed).toEqual(expect.arrayContaining(ids));
     for (const eventId of ids) {
       expect((await as(customer.token).post('/api/bookings', { eventId, quantity: 1 })).status).toBe(201);

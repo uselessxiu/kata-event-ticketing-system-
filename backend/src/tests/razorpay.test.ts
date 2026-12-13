@@ -58,6 +58,7 @@ const createBooking = async (quantity = 2): Promise<{ id: string; eventId: strin
   const event = await as(admin).post('/api/events', {
     title: 'Rock Night',
     location: 'Pune',
+    category: 'concert',
     date: daysFromNow(30),
     price: 499.5,
     capacity: 10,

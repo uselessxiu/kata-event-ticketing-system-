@@ -4,6 +4,7 @@ import { resetBookings } from '../models/booking.model';
 import { resetEvents } from '../models/event.model';
 import { resetPayments } from '../models/payment.model';
 import { resetRefunds } from '../models/refund.model';
+import { view } from './helpers/api';
 import { bearer, tokenFor } from './helpers/tokens';
 
 const daysFromNow = (days: number): string => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -18,6 +19,7 @@ const as = (token: string) => ({
 const eventBody = (overrides: object = {}) => ({
   title: 'Open Mic',
   location: 'Pune',
+  category: 'concert',
   date: daysFromNow(30),
   price: 0,
   capacity: 10,
@@ -38,7 +40,7 @@ beforeEach(() => {
 describe('free bookings', () => {
   it('are confirmed straight away, with nothing to pay', async () => {
     const booking = await book(await createEvent(), 2);
-    expect(booking).toMatchObject({ totalPrice: 0, status: 'paid' });
+    expect(booking).toMatchObject({ totalPrice: 0, status: 'confirmed' });
 
     const details = await as(alice).get(`/api/bookings/${booking.id}`);
     expect(details.body).toMatchObject({ paymentStatus: 'free', canCancel: true });
@@ -57,7 +59,7 @@ describe('free bookings', () => {
     const res = await as(alice).post(`/api/bookings/${id}/cancel`);
 
     expect(res.body).toMatchObject({ status: 'cancelled', paymentStatus: 'unpaid', refund: null });
-    expect((await request(app).get(`/api/events/${eventId}`)).body.ticketsRemaining).toBe(10);
+    expect((await view(`/api/events/${eventId}`)).body.ticketsRemaining).toBe(10);
   });
 
   it('are cancelled with their event', async () => {

@@ -2,7 +2,8 @@ import request from 'supertest';
 import app from '../app';
 import { resetBookings } from '../models/booking.model';
 import { resetEvents, updateEvent } from '../models/event.model';
-import { as, createEvent } from './helpers/api';
+import { createUser } from '../models/user.model';
+import { as, createEvent, view } from './helpers/api';
 import { tokenFor } from './helpers/tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,9 +15,12 @@ const bob = tokenFor('customer', undefined, 'user-bob');
 const UNKNOWN_ID = '123e4567-e89b-42d3-a456-426614174000';
 
 const seatsLeft = async (eventId: string): Promise<number> =>
-  (await request(app).get(`/api/events/${eventId}`)).body.ticketsRemaining;
+  (await view(`/api/events/${eventId}`)).body.ticketsRemaining;
 const book = (eventId: string, body: object, token = alice) => as(token).post(`/api/events/${eventId}/book`, body);
 
+beforeAll(() => {
+  createUser({ id: 'test-organizer-id', name: 'Org', email: 'org@test.local', passwordHash: 'x', role: 'organizer', createdAt: new Date(), emailVerified: true });
+});
 beforeEach(() => {
   resetEvents();
   resetBookings();
@@ -24,7 +28,7 @@ beforeEach(() => {
 
 describe('GET /api/events/search', () => {
   const titles = async (query: string): Promise<string[]> => {
-    const res = await request(app).get(`/api/events/search?${query}`);
+    const res = await view(`/api/events/search?${query}`);
     expect(res.status).toBe(200);
     return res.body.map((e: { title: string }) => e.title);
   };
@@ -56,7 +60,7 @@ describe('GET /api/events/search', () => {
   });
 
   it.each(['minPrice=abc', 'from=yesterday', 'minPrice=10&maxPrice=5'])('rejects %s', async (query) => {
-    expect((await request(app).get(`/api/events/search?${query}`)).status).toBe(400);
+    expect((await view(`/api/events/search?${query}`)).status).toBe(400);
   });
 });
 
@@ -137,10 +141,18 @@ describe('POST /api/events/:id/add-seats', () => {
     },
   );
 
-  it('is for admins only', async () => {
+  it('lets an organizer add seats to their own event, and no one else\'s', async () => {
+    const own = (await as(organizer).post('/api/events', {
+      name: 'Mine', venue: 'Pune', category: 'concert', date: daysFromNow(30), price: 0, capacity: 5,
+    })).body.id;
+
+    expect((await addSeats(own, { seats: 5 }, organizer)).body.capacity).toBe(10);
+    expect((await addSeats(await createEvent(), { seats: 1 }, organizer)).status).toBe(404);
+  });
+
+  it('is not for customers or strangers', async () => {
     const id = await createEvent();
     expect((await addSeats(id, { seats: 1 }, alice)).status).toBe(403);
-    expect((await addSeats(id, { seats: 1 }, organizer)).status).toBe(403);
     expect((await request(app).post(`/api/events/${id}/add-seats`).send({ seats: 1 })).status).toBe(401);
   });
 
@@ -172,7 +184,7 @@ describe('GET /api/bookings/me', () => {
 
 describe('GET /api/events', () => {
   const titles = async (query = ''): Promise<string[]> =>
-    (await request(app).get(`/api/events?${query}`)).body.map((e: { title: string }) => e.title);
+    (await view(`/api/events?${query}`)).body.map((e: { title: string }) => e.title);
 
   it('lists upcoming events only, soonest first', async () => {
     await createEvent({ title: 'Later', date: daysFromNow(20) });
@@ -182,6 +194,65 @@ describe('GET /api/events', () => {
 
     expect(await titles()).toEqual(['Sooner', 'Later']);
     expect(await titles(`from=${daysFromNow(-30)}`)).toEqual(['Sooner', 'Later']);
-    expect((await request(app).get(`/api/events/${past}`)).status).toBe(200); // still reachable by its own address
+    expect((await view(`/api/events/${past}`)).status).toBe(200); // still reachable by its own address
+  });
+});
+
+describe('name, venue and category', () => {
+  const body = (overrides: object = {}) => ({
+    name: 'Rock Night', venue: 'Town Hall', category: 'concert', date: daysFromNow(30), price: 100, capacity: 10, ...overrides,
+  });
+  const create = (overrides: object = {}) => as(admin).post('/api/events', body(overrides));
+
+  it('are accepted and shown under those names', async () => {
+    const res = await create();
+
+    expect(res.status).toBe(201);
+    const shown = { name: 'Rock Night', venue: 'Town Hall', category: 'concert' };
+    expect(res.body).toMatchObject(shown);
+    expect((await view(`/api/events/${res.body.id}`)).body).toMatchObject(shown);
+    expect((await view('/api/events')).body[0]).toMatchObject(shown);
+  });
+
+  it('can be changed under those names', async () => {
+    const id = (await create()).body.id;
+    const res = await as(admin).put(`/api/events/${id}`, { name: 'Jazz Night', venue: 'Park' });
+    expect(res.body).toMatchObject({ name: 'Jazz Night', venue: 'Park', category: 'concert' });
+  });
+
+  it.each(['name', 'venue', 'category'])('%s is required, and cannot be emptied', async (field) => {
+    const missing = await create({ [field]: undefined });
+    expect(missing.status).toBe(400);
+    expect(missing.body.message).toBe(`${field} is required`);
+    expect((await create({ [field]: '  ' })).status).toBe(400);
+
+    const id = (await create()).body.id;
+    expect((await as(admin).put(`/api/events/${id}`, { [field]: '' })).status).toBe(400);
+  });
+});
+
+describe('booking status', () => {
+  const statusOf = async (id: string) => (await as(alice).get(`/api/bookings/${id}`)).body.status;
+
+  it.each([
+    [0, 'confirmed'],
+    [100, 'paid'],
+  ])('for a price of %p is %s, and cancelled once cancelled', async (price, shown) => {
+    const eventId = await createEvent({ price });
+    const booking = (await book(eventId, { tickets: 1 })).body;
+    if (price) await as(alice).post('/api/payments', { bookingId: booking.id, method: 'card', token: 'tok_visa' });
+    else expect(booking.status).toBe('confirmed');
+
+    expect(await statusOf(booking.id)).toBe(shown);
+    expect((await as(alice).get('/api/bookings/me')).body[0].status).toBe(shown);
+    expect((await as(admin).get('/api/admin/bookings')).body[0].status).toBe(shown);
+
+    expect((await as(alice).post(`/api/bookings/${booking.id}/cancel`)).body.status).toBe('cancelled');
+  });
+});
+
+describe('events are only for logged-in people', () => {
+  it.each(['', '/search', `/${UNKNOWN_ID}`])('GET /api/events%s needs a login', async (path) => {
+    expect((await request(app).get(`/api/events${path}`)).status).toBe(401);
   });
 });

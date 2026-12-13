@@ -2,7 +2,7 @@ import request from 'supertest';
 import app from '../app';
 import { resetBookings } from '../models/booking.model';
 import { resetEvents } from '../models/event.model';
-import { as, createEvent } from './helpers/api';
+import { as, createEvent, view } from './helpers/api';
 import { tokenFor } from './helpers/tokens';
 
 const admin = tokenFor('admin');
@@ -10,13 +10,14 @@ const admin = tokenFor('admin');
 const body = (overrides: object = {}) => ({
   title: 'Rock Night',
   location: 'Pune',
+  category: 'concert',
   date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   price: 250,
   capacity: 50,
   ...overrides,
 });
 const create = (overrides: object = {}) => as(admin).post('/api/events', body(overrides));
-const stored = async (id: string) => (await request(app).get(`/api/events/${id}`)).body;
+const stored = async (id: string) => (await view(`/api/events/${id}`)).body;
 
 beforeEach(() => {
   resetEvents();
@@ -30,7 +31,7 @@ describe('event codes', () => {
     expect(res.status).toBe(201);
     expect(res.body.code).toBe('ROCK-2030');
     expect((await stored(res.body.id)).code).toBe('ROCK-2030');
-    expect((await request(app).get('/api/events')).body[0].code).toBe('ROCK-2030');
+    expect((await view('/api/events')).body[0].code).toBe('ROCK-2030');
   });
 
   it('are made up from the event number when none is given', async () => {
@@ -44,7 +45,7 @@ describe('event codes', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.message).toBe('Event code ROCK-2030 is already used by another event');
-    expect((await request(app).get('/api/events')).body).toHaveLength(1);
+    expect((await view('/api/events')).body).toHaveLength(1);
   });
 
   it.each(['put', 'patch'] as const)('cannot be shared: changing to a used one with %s is rejected', async (method) => {

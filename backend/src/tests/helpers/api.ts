@@ -10,6 +10,9 @@ export const as = (token: string) => ({
   patch: (path: string, body: object) => request(app).patch(path).set('Authorization', bearer(token)).send(body),
 });
 
+/** Events are only shown to someone who is logged in. */
+export const view = (path: string) => as(tokenFor('customer', undefined, 'viewer')).get(path);
+
 export const anonymous = (path: string, body: object = {}) => request(app).post(path).send(body);
 
 export const createEvent = async (overrides: object = {}): Promise<string> =>
@@ -17,6 +20,7 @@ export const createEvent = async (overrides: object = {}): Promise<string> =>
     await as(tokenFor('admin')).post('/api/events', {
       title: 'Rock Night',
       location: 'Pune',
+      category: 'concert',
       date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       price: 250,
       capacity: 50,
