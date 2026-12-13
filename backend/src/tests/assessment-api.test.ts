@@ -169,3 +169,19 @@ describe('GET /api/bookings/me', () => {
     expect((await request(app).get('/api/bookings/me')).status).toBe(401);
   });
 });
+
+describe('GET /api/events', () => {
+  const titles = async (query = ''): Promise<string[]> =>
+    (await request(app).get(`/api/events?${query}`)).body.map((e: { title: string }) => e.title);
+
+  it('lists upcoming events only, soonest first', async () => {
+    await createEvent({ title: 'Later', date: daysFromNow(20) });
+    await createEvent({ title: 'Sooner', date: daysFromNow(10) });
+    const past = await createEvent({ title: 'Over' });
+    updateEvent(past, { date: daysFromNow(-1) }); // the API does not accept a past date
+
+    expect(await titles()).toEqual(['Sooner', 'Later']);
+    expect(await titles(`from=${daysFromNow(-30)}`)).toEqual(['Sooner', 'Later']);
+    expect((await request(app).get(`/api/events/${past}`)).status).toBe(200); // still reachable by its own address
+  });
+});
