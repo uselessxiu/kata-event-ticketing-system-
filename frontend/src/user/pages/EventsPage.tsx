@@ -73,6 +73,7 @@ export function EventsPage() {
                 <p className="text-sm text-zinc-600">{event.location}</p>
                 <p className="mt-3 font-medium tabular-nums">{formatPrice(event.price)}</p>
                 <p className="mt-1 text-sm text-zinc-600">{seatsLabel(event.ticketsRemaining ?? event.capacity)}</p>
+                <p className="mt-2 text-xs text-zinc-600 tabular-nums">Event ID {event.eventNumber}</p>
               </Link>
             </li>
           ))}

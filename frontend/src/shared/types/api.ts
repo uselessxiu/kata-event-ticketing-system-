@@ -24,6 +24,8 @@ export type EventStatus = 'draft' | 'published' | 'cancelled'
 
 export interface EventItem {
   id: string
+  /** The unique "Event ID" people see. */
+  eventNumber: number
   title: string
   description?: string
   category?: string
@@ -127,7 +129,7 @@ export interface Refund {
 export type PaymentState = 'unpaid' | 'paid' | 'free' | 'refunded' | 'refund_pending'
 
 export interface BookingDetails extends Booking {
-  event?: Pick<EventItem, 'id' | 'title' | 'location' | 'date' | 'status'>
+  event?: Pick<EventItem, 'id' | 'eventNumber' | 'title' | 'location' | 'date' | 'status'>
   paymentStatus: PaymentState
   /** When an unpaid booking loses its seats. */
   payBy?: string

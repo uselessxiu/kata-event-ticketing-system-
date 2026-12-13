@@ -55,6 +55,7 @@ export function EventDetailPage() {
         <p className="mt-2 text-zinc-600">
           {formatDate(event.date)} · {event.location}
           {event.category && ` · ${event.category}`}
+          {` · Event ID ${event.eventNumber}`}
         </p>
         {event.description && <p className="mt-4 max-w-[70ch]">{event.description}</p>}
         <p className="mt-4 font-medium tabular-nums">{formatPrice(event.price)} per ticket</p>

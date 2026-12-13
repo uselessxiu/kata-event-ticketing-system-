@@ -28,6 +28,7 @@ export function BookingDetailPage() {
   const rows: [string, string][] = [
     ['When', booking.event ? formatDate(booking.event.date) : '—'],
     ['Where', booking.event?.location ?? '—'],
+    ['Event ID', String(booking.event?.eventNumber ?? '—')],
     ['Tickets', String(booking.quantity)],
     ['Total', formatMoney(booking.totalPrice)],
     ['Booked on', formatDate(booking.createdAt)],

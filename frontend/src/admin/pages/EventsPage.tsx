@@ -108,7 +108,7 @@ export function EventsPage({ organizer = false, load = listAllEvents }: { organi
                     <EventStatusBadge event={event} />
                   </div>
                   <p className="mt-1 text-sm text-zinc-600">
-                    {formatDate(event.date)} · {event.location}
+                    {formatDate(event.date)} · {event.location} · Event ID {event.eventNumber}
                   </p>
                   <p className="mt-1 text-sm tabular-nums">
                     {formatPrice(event.price)} · {event.ticketsBooked} of {event.capacity} booked
