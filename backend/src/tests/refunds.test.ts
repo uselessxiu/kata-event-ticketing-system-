@@ -121,7 +121,7 @@ describe('POST /api/refunds', () => {
         paymentId,
         userId: 'user-alice',
         amount: 100,
-        currency: 'USD',
+        currency: 'INR',
         reason: 'Event moved',
         status: 'succeeded',
       });

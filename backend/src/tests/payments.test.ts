@@ -91,7 +91,7 @@ describe('POST /api/payments', () => {
         bookingId: booking.id,
         userId: 'user-alice',
         amount: 100,
-        currency: 'USD',
+        currency: 'INR',
         method: 'card',
         status: 'succeeded',
       });
