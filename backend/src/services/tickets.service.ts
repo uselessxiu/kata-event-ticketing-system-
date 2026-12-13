@@ -26,15 +26,17 @@ export const listTicketsFor = (bookingId: string, userId: string): (Ticket & { s
 interface Door {
   /** The event at this door, if only that one should be let in. */
   eventId?: string;
+  /** Set when an organizer is checking in: only their own events exist for them. */
+  organizerId?: string;
 }
 
 /** Admits everyone on one booking. */
-export const checkIn = (input: string, { eventId }: Door = {}) => {
+export const checkIn = (input: string, { eventId, organizerId }: Door = {}) => {
   const code = input.trim().toUpperCase();
   const ticket = ticketModel.findTicket(code);
   const booking = ticket && findBookingById(ticket.bookingId);
   const event = booking && findEventById(booking.eventId);
-  if (!ticket || !booking) {
+  if (!ticket || !booking || (organizerId && event?.createdBy !== organizerId)) {
     throw new AppError('No ticket has this ID', 404);
   }
 
