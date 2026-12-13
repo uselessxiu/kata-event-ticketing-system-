@@ -38,3 +38,31 @@ changed or called off.
 5. In Razorpay, add the webhook `<APP_URL>/api/payments/razorpay/webhook` for `payment.captured`.
 
 SQLite needs a single server with a persistent disk. Rate limits and locks are held in memory.
+
+
+Development Process & Architecture Notes
+How I Built It
+1.⁠ ⁠Research & Benchmarking: I began by analyzing existing event and ticketing platforms to understand standard user flows, edge cases, and core feature sets.
+2.⁠ ⁠Feature Mapping & Pipeline Design: Based on that research, I listed the required features for both attendees and organizers and mapped out the end-to-end system pipeline (shown at the bottom of this document).
+3.⁠ ⁠Test-Driven Development (TDD): This was my first time working with a structured TDD workflow, which I adopted directly from the assessment guidelines. Due to a university exam, I effectively had two days instead of three to complete the build. To meet the deadline without sacrificing code quality, I leveraged AI tools to accelerate boilerplate and code generation while manually reviewing, debugging, and verifying every module and architectural decision myself.
+Live Deployment & Known Limitations
+Hosting Setup: The frontend is hosted on Vercel, and the backend API is deployed on Railway.  
+Email Confirmation (Important Note for Testing):
+In my previous project (RideLog), I used Clerk for authentication, so implementing custom email verification from scratch was a new challenge.
+Free hosting tiers on Railway, Render, and Vercel block outbound SMTP ports, and configuring a custom domain for transactional email APIs wasn't feasible within the timeframe.
+Recommendation: For testing attendee sign-ups, ticket confirmations, and organizer logins on the live deployment, please run the app locally (where confirmation codes and reset links log directly to the backend terminal) while I finalize the live Gmail API OAuth integration.
+Payments (Razorpay): Setting up full production webhooks and live merchant verification for Razorpay requires extensive compliance steps, so I simulated the payment capture and booking confirmation flow to match real-world behavior.
+Closing Note
+Thank you for putting together such a practical, well-structured problem statement. Even under a tight schedule, building this taught me a great deal about TDD, backend architecture, and production deployment constraints. I would love the opportunity to join your team and continue learning and building at a higher scale.
+
+
+System Pipeline
+
+<img width="536" height="861" alt="Screenshot 2026-12-13 at 9 24 31 PM" src="https://github.com/user-attachments/assets/7db840a7-4893-4f6f-8720-ba1e2696450c" />
+
+
+
+
+
+
+
