@@ -56,7 +56,7 @@ export const request = async <T>(path: string, { method = 'GET', body, query }: 
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    if (response.status === 401 && token) onUnauthorized?.()
+    if (response.status === 401 && token && token === getToken()) onUnauthorized?.()
     throw new ApiError(data?.message ?? `Request failed (${response.status})`, response.status)
   }
   return data as T

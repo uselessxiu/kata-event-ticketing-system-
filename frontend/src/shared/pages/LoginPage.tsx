@@ -1,0 +1,61 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
+import { AuthCard } from '../components/AuthCard'
+import { ErrorMessage } from '../components/Status'
+import { TextField } from '../components/TextField'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { errorMessage } from '../lib/format'
+
+/** One login page for customers and admins; GuestRoute sends each to the right place afterwards. */
+export function LoginPage() {
+  const { login, sessionExpired } = useAuth()
+  const { state } = useLocation()
+  usePageTitle('Log in')
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    try {
+      await login(email, password)
+    } catch (err) {
+      setError(errorMessage(err))
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <AuthCard title="Log in" onSubmit={onSubmit}>
+      {sessionExpired && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Your session ended. Log in again to continue.
+        </p>
+      )}
+      <ErrorMessage message={error} />
+      <TextField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <TextField
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <button className="btn-primary" disabled={submitting}>
+        {submitting ? 'Logging in…' : 'Log in'}
+      </button>
+      <p className="text-sm text-zinc-600">
+        No account?{' '}
+        <Link to="/register" state={state} className="link">
+          Sign up
+        </Link>
+      </p>
+    </AuthCard>
+  )
+}

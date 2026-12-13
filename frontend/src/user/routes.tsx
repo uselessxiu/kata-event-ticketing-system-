@@ -1,0 +1,31 @@
+import { Route } from 'react-router-dom'
+import { GuestRoute, ProtectedRoute } from '../shared/auth/ProtectedRoute'
+import { LoginPage } from '../shared/pages/LoginPage'
+import { NotFoundPage } from '../shared/pages/NotFoundPage'
+import { UserLayout } from './components/UserLayout'
+import { EventDetailPage } from './pages/EventDetailPage'
+import { EventsPage } from './pages/EventsPage'
+import { MyBookingsPage } from './pages/MyBookingsPage'
+import { RegisterPage } from './pages/RegisterPage'
+
+/** Customer-facing area, mounted at "/". */
+export const userRoutes = (
+  <Route element={<UserLayout />}>
+    {/* Public */}
+    <Route index element={<EventsPage />} />
+    <Route path="events/:id" element={<EventDetailPage />} />
+
+    {/* Only for logged-out visitors. Admins use the same login page. */}
+    <Route element={<GuestRoute />}>
+      <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
+    </Route>
+
+    {/* Requires login */}
+    <Route element={<ProtectedRoute />}>
+      <Route path="bookings" element={<MyBookingsPage />} />
+    </Route>
+
+    <Route path="*" element={<NotFoundPage />} />
+  </Route>
+)

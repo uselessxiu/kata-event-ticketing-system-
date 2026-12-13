@@ -1,51 +1,46 @@
-:root {
-  --bg: #f6f7f9;
-  --surface: #fff;
-  --text: #1b1f27;
-  --muted: #667085;
-  --primary: #4f46e5;
-  --border: #e4e7ec;
-  --danger: #b42318;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: var(--text);
-  background: var(--bg);
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    color-scheme: light;
+    accent-color: var(--color-indigo-700);
+  }
+  body {
+    @apply bg-zinc-50 text-zinc-900 antialiased;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  ::selection {
+    @apply bg-indigo-200 text-zinc-900;
+  }
+  /* One visible keyboard focus style everywhere. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-indigo-700;
+  }
 }
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: var(--primary); text-decoration: none; }
-h1 { margin: 0 0 1rem; font-size: 1.6rem; }
-h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
-p { margin: .35rem 0; }
-.muted { color: var(--muted); }
-.container { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 
-.header { display: flex; align-items: center; gap: 1.5rem; padding: .75rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border); }
-.brand { font-weight: 700; color: var(--text); }
-.nav { display: flex; gap: 1rem; flex: 1; }
-.nav a.active { font-weight: 600; }
-.user-area { display: flex; align-items: center; gap: .75rem; }
+/* Shared button base; declared as a utility so the variants below can @apply it. */
+@utility btn {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
-.event-card { color: inherit; display: block; }
-.event-card:hover { border-color: var(--primary); }
-.price { font-weight: 600; }
-.list { display: grid; gap: .75rem; }
-.booking { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
-.actions { display: flex; gap: .5rem; }
-
-.form { max-width: 380px; margin: 2rem auto; display: grid; gap: .9rem; }
-.form label, .inline-form label { display: grid; gap: .3rem; font-size: .9rem; }
-.inline-form { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
-.filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-input { padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff; }
-
-.btn { display: inline-block; padding: .55rem 1rem; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: #fff; font: inherit; cursor: pointer; }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
-.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
-
-.error { color: var(--danger); background: #fef3f2; border: 1px solid #fecdca; padding: .5rem .75rem; border-radius: 8px; }
-.badge { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; background: #eef; }
-.badge-paid { background: #dcfae6; color: #067647; }
-.badge-confirmed { background: #fef0c7; color: #93370d; }
-.badge-cancelled { background: #f2f4f7; color: var(--muted); }
+@layer components {
+  .btn-primary {
+    @apply btn bg-indigo-700 text-white hover:bg-indigo-800;
+  }
+  .btn-secondary {
+    @apply btn border border-zinc-500 bg-white text-zinc-900 hover:bg-zinc-100;
+  }
+  .input {
+    /* zinc-500 border: at least 3:1 against white, so the field edge is visible */
+    @apply min-h-11 w-full rounded-lg border border-zinc-500 bg-white px-3 text-base text-zinc-900 aria-invalid:border-red-700;
+  }
+  .card {
+    @apply rounded-xl border border-zinc-200 bg-white p-5;
+  }
+  .link {
+    @apply font-medium text-indigo-700 underline underline-offset-4 hover:text-indigo-900;
+  }
+}

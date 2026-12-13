@@ -1,0 +1,29 @@
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../shared/auth/useAuth'
+import { AppShell, type NavItem } from '../../shared/components/AppShell'
+
+export function UserLayout() {
+  const { isAuthenticated, isAdmin } = useAuth()
+
+  const nav: NavItem[] = [{ to: '/', label: 'Events', end: true }]
+  if (isAuthenticated) nav.push({ to: '/bookings', label: 'My bookings' })
+  if (isAdmin) nav.push({ to: '/admin', label: 'Admin' })
+
+  return (
+    <AppShell
+      brand="Event Tickets"
+      home="/"
+      nav={nav}
+      guestActions={
+        <>
+          <Link to="/login" className="btn-secondary">
+            Log in
+          </Link>
+          <Link to="/register" className="btn-primary">
+            Sign up
+          </Link>
+        </>
+      }
+    />
+  )
+}

@@ -13,11 +13,12 @@ export function ProtectedRoute({ roles }: { roles?: UserRole[] }) {
 }
 
 /**
- * For login/register: logged-in users are sent on instead. The destination is the page they were
- * trying to reach before being asked to log in (set by ProtectedRoute), or the home page.
+ * For login/register: logged-in users are sent on instead. This is the only post-login redirect.
+ * The destination is the page they were trying to reach (set by ProtectedRoute), otherwise the
+ * home page of their role.
  */
 export function GuestRoute() {
-  const { user } = useAuth()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
-  return user ? <Navigate to={from} replace /> : <Outlet />
+  const { user, isAdmin } = useAuth()
+  const from = (useLocation().state as { from?: string } | null)?.from
+  return user ? <Navigate to={from ?? (isAdmin ? '/admin' : '/')} replace /> : <Outlet />
 }

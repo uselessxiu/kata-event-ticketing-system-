@@ -12,11 +12,21 @@ npm run dev            # http://localhost:5173 (proxies /api to the backend)
 
 ```
 src/
-  api/          # typed fetch wrappers; client.ts adds the token and raises ApiError
-  auth/         # AuthProvider (session + localStorage), useAuth, ProtectedRoute/GuestRoute
-  components/   # Layout (header/nav), Loading / ErrorMessage
-  hooks/        # useApi: load data with loading/error state
-  lib/          # formatting helpers, config
-  pages/        # Login, Register, Events, EventDetail, MyBookings, NotFound
-  types/        # API response types (mirror backend models)
+  user/     # customer area (/): routes.tsx, components/, pages/
+  admin/    # admin area (/admin): routes.tsx, components/, pages/
+  shared/   # used by both: api/, auth/, hooks/, lib/, types/, components/, pages/ (login, not found)
+  App.tsx   # mounts the two route trees
 ```
+
+Rule: `user/` and `admin/` may import from `shared/`, never from each other.
+
+## Authentication
+
+`shared/auth/` holds the single session used by both areas. `useAuth()` gives `user`, `isAdmin`, `hasRole`,
+`login`, `register`, `logout` and `sessionExpired`. The token is kept in localStorage; the session ends when
+the token expires or the server rejects it, and login/logout sync across tabs.
+
+## Styling
+
+Tailwind CSS v4. Shared button, input, card and link classes are in `src/index.css`; shared components
+(`AppShell`, `AuthCard`, `TextField`, `Status`) are in `shared/components/`.
