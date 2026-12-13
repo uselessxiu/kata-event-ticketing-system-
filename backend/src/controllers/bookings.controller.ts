@@ -28,9 +28,21 @@ export const createBooking = (req: Request, res: Response, next: NextFunction): 
   }
 };
 
+/** POST /events/:id/book with { tickets }. */
+export const bookEvent = (req: Request, res: Response): void => {
+  const eventId = String(req.params.id);
+  if (!isUuid(eventId)) throw new AppError('Invalid event id', 400);
+  const tickets = req.body?.tickets;
+  if (!Number.isInteger(tickets) || tickets <= 0) throw new AppError('tickets must be a whole number of at least 1', 400);
+
+  const booking = bookingsService.createBooking({ userId: req.user!.id, eventId, quantity: tickets });
+  res.status(201).json({ ...booking, tickets });
+};
+
 export const listMyBookings = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    res.status(200).json(bookingsService.listUserBookings(req.user!.id).map(bookingsService.describeBooking));
+    const bookings = bookingsService.listUserBookings(req.user!.id).map(bookingsService.describeBooking);
+    res.status(200).json(bookings.map((booking) => ({ ...booking, tickets: booking.quantity })));
   } catch (err) {
     next(err);
   }

@@ -26,6 +26,7 @@ export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'eventNumber'>;
 export interface EventFilters {
   category?: string;
   location?: string;
+  venue?: string; // any part of the location
   q?: string;
   from?: number; // epoch ms, inclusive
   to?: number; // epoch ms, inclusive
@@ -100,6 +101,7 @@ export const listEvents = (filters: EventFilters = {}): Event[] =>
         (filters.category === undefined || sameText(e.category, filters.category)) &&
         (filters.location === undefined || sameText(e.location, filters.location)) &&
         (filters.q === undefined || e.title.toLowerCase().includes(filters.q.toLowerCase())) &&
+        (filters.venue === undefined || e.location.toLowerCase().includes(filters.venue.toLowerCase())) &&
         (filters.from === undefined || time >= filters.from) &&
         (filters.to === undefined || time <= filters.to) &&
         (filters.minPrice === undefined || e.price >= filters.minPrice) &&

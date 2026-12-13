@@ -117,30 +117,55 @@ export const deleteEvent = (req: Request, res: Response): void => {
   res.status(204).end();
 };
 
+/** The filters in a query string, checked. */
+const parseFilters = (query: Request['query']): eventModel.EventFilters => {
+  const { category, location, q, from, to, minPrice, maxPrice } = query;
+  const filters: eventModel.EventFilters = {
+    category: optionalString(category, 'category'),
+    location: optionalString(location, 'location'),
+    q: optionalString(q, 'q'),
+    from: from === undefined ? undefined : parseDate(from, 'from'),
+    to: to === undefined ? undefined : parseDate(to, 'to'),
+    minPrice: minPrice === undefined ? undefined : parsePrice(minPrice, 'minPrice'),
+    maxPrice: maxPrice === undefined ? undefined : parsePrice(maxPrice, 'maxPrice'),
+  };
+
+  if (filters.from !== undefined && filters.to !== undefined && filters.from > filters.to) {
+    throw new AppError('from must not be after to', 400);
+  }
+  if (filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice) {
+    throw new AppError('minPrice must not be greater than maxPrice', 400);
+  }
+  return filters;
+};
+
 export const listEvents = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    const { category, location, q, from, to, minPrice, maxPrice } = req.query;
-    const filters: eventModel.EventFilters = {
-      category: optionalString(category, 'category'),
-      location: optionalString(location, 'location'),
-      q: optionalString(q, 'q'),
-      from: from === undefined ? undefined : parseDate(from, 'from'),
-      to: to === undefined ? undefined : parseDate(to, 'to'),
-      minPrice: minPrice === undefined ? undefined : parsePrice(minPrice, 'minPrice'),
-      maxPrice: maxPrice === undefined ? undefined : parsePrice(maxPrice, 'maxPrice'),
-    };
-
-    if (filters.from !== undefined && filters.to !== undefined && filters.from > filters.to) {
-      throw new AppError('from must not be after to', 400);
-    }
-    if (filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice) {
-      throw new AppError('minPrice must not be greater than maxPrice', 400);
-    }
-
-    res.status(200).json(eventModel.listEvents(filters).map(withAvailability));
+    res.status(200).json(eventModel.listEvents(parseFilters(req.query)).map(withAvailability));
   } catch (err) {
     next(err);
   }
+};
+
+/** Upcoming events by name, venue, category, date range or price range. */
+export const searchEvents = (req: Request, res: Response): void => {
+  const filters = parseFilters(req.query);
+  const events = eventModel.listEvents({
+    ...filters,
+    q: optionalString(req.query.name, 'name') ?? filters.q,
+    venue: optionalString(req.query.venue, 'venue'),
+    from: Math.max(filters.from ?? 0, Date.now()),
+  });
+  res.status(200).json(events.map(withAvailability));
+};
+
+export const addSeats = (req: Request, res: Response): void => {
+  const id = String(req.params.id);
+  if (!isUuid(id)) throw new AppError('Invalid event id', 400);
+  const seats = req.body?.seats;
+  if (!Number.isSafeInteger(seats) || seats <= 0) throw new AppError('seats must be a whole number of at least 1', 400);
+
+  res.status(200).json(withAvailability(eventsService.addSeats(id, seats, req.user!)));
 };
 
 export const getEventById = (req: Request, res: Response, next: NextFunction): void => {

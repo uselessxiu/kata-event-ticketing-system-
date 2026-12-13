@@ -67,6 +67,13 @@ export const deleteEvent = (id: string, user: TokenUser): void => {
   eventModel.deleteEvent(id);
 };
 
+export const addSeats = (id: string, seats: number, user: TokenUser): eventModel.Event => {
+  const event = findManagedEvent(id, user);
+  if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
+  if (!Number.isSafeInteger(event.capacity + seats)) throw new AppError('That is too many seats', 400);
+  return eventModel.updateEvent(id, { capacity: event.capacity + seats })!;
+};
+
 export const updateEvent = async (id: string, changes: Partial<eventModel.NewEvent>, user: TokenUser) => {
   const event = findManagedEvent(id, user);
   if (event.status === 'cancelled') throw new AppError('A cancelled event cannot be changed', 409);
